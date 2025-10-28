@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Processor Architecture Comparison - Standalone</title>
+    <!-- Primary D3.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+    <!-- Fallback CDN -->
+    <script>
+        if (typeof d3 === 'undefined') {
+            document.write('<script src="https://unpkg.com/d3@7.9.0/dist/d3.min.js"><\/script>');
+        }
+    </script>
+    <!-- Another fallback -->
+    <script>
+        window.addEventListener('load', function() {
+            if (typeof d3 === 'undefined') {
+                alert('D3.js failed to load. Please check your internet connection or try downloading the file for offline use.');
+            }
+        });
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 30px;
+            font-size: 1.2em;
+        }
+        
+        .chart-container {
+            margin: 40px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        
+        .chart-title {
+            font-size: 1.5em;
+            color: #34495e;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .legend {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+        
+        select, button {
+            padding: 10px 20px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        button {
+            background: #3498db;
+            color: white;
+            border: none;
+        }
+        
+        button:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+        
+        .tooltip {
+            position: absolute;
+            text-align: left;
+            padding: 10px;
+            font-size: 12px;
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            border-radius: 5px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .grid line {
+            stroke: #e0e0e0;
+            stroke-opacity: 0.7;
+        }
+        
+        .grid path {
+            stroke-width: 0;
+        }
+        
+        .bar {
+            cursor: pointer;
+            transition: opacity 0.3s;
+        }
+        
+        .bar:hover {
+            opacity: 0.8;
+        }
+        
+        svg {
+            display: block;
+            margin: 0 auto;
+        }
+        
+        .spec-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .spec-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        
+        .spec-processor {
+            font-weight: bold;
+            font-size: 1.1em;
+            margin-bottom: 10px;
+        }
+        
+        .spec-details {
+            font-size: 0.9em;
+            color: #555;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🖥️ Processor Architecture Comparison</h1>
+        <div class="subtitle">CPU vs GPU vs TPU vs IBM Spyre vs Groq LPU</div>
+        
+        <!-- Legend -->
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background: #0066CC;"></div>
+                <span>CPU (Intel Xeon)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #76B900;"></div>
+                <span>GPU (NVIDIA H100)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #4285F4;"></div>
+                <span>TPU (Google v5e)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #054ADA;"></div>
+                <span>IBM Spyre</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #FF6B35;"></div>
+                <span>Groq LPU</span>
+            </div>
+        </div>
+        
+        <!-- Architecture Specifications -->
+        <div class="chart-container">
+            <h2 class="chart-title">📋 Architecture Specifications</h2>
+            <div class="spec-grid">
+                <div class="spec-card" style="border-color: #0066CC;">
+                    <div class="spec-processor" style="color: #0066CC;">CPU - Intel Xeon 8480+</div>
+                    <div class="spec-details">
+                        • 56 Cores / 112 Threads<br>
+                        • 4 TFLOPS FP32<br>
+                        • DDR5: 307 GB/s<br>
+                        • L3 Cache: 105 MB<br>
+                        • Power: 350W
+                    </div>
+                </div>
+                <div class="spec-card" style="border-color: #76B900;">
+                    <div class="spec-processor" style="color: #76B900;">GPU - NVIDIA H100</div>
+                    <div class="spec-details">
+                        • 16,896 CUDA Cores<br>
+                        • 528 Tensor Cores<br>
+                        • 3.9 PFLOPS FP8<br>
+                        • HBM3: 3.35 TB/s<br>
+                        • Power: 700W
+                    </div>
+                </div>
+                <div class="spec-card" style="border-color: #4285F4;">
+                    <div class="spec-processor" style="color: #4285F4;">TPU - Google v5e</div>
+                    <div class="spec-details">
+                        • 128×128 Systolic Array<br>
+                        • 393 TFLOPS BF16<br>
+                        • HBM2e: 1.6 TB/s<br>
+                        • 4 MXU Units<br>
+                        • Power: 200W
+                    </div>
+                </div>
+                <div class="spec-card" style="border-color: #054ADA;">
+                    <div class="spec-processor" style="color: #054ADA;">IBM Spyre</div>
+                    <div class="spec-details">
+                        • Approximate Computing<br>
+                        • 400 TOPS INT4<br>
+                        • HBM2e: 400 GB/s<br>
+                        • 64 MB SRAM<br>
+                        • Power: 75W
+                    </div>
+                </div>
+                <div class="spec-card" style="border-color: #FF6B35;">
+                    <div class="spec-processor" style="color: #FF6B35;">Groq LPU</div>
+                    <div class="spec-details">
+                        • 320×320 Systolic Array<br>
+                        • 188 TFLOPS FP16<br>
+                        • 230 MB On-chip SRAM<br>
+                        • Deterministic Execution<br>
+                        • Power: 300W
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Performance Comparison -->
+        <div class="chart-container">
+            <h2 class="chart-title">📊 Performance Metrics</h2>
+            <div class="controls">
+                <select id="metric-selector" onchange="updateChart()">
+                    <option value="performance">Peak Performance (TFLOPS)</option>
+                    <option value="bandwidth">Memory Bandwidth (TB/s)</option>
+                    <option value="efficiency">Performance/Watt</option>
+                    <option value="llama">LLaMA 70B Tokens/sec</option>
+                </select>
+            </div>
+            <svg id="performance-chart" width="1000" height="400"></svg>
+        </div>
+        
+        <!-- Roofline Model -->
+        <div class="chart-container">
+            <h2 class="chart-title">🎯 Roofline Model</h2>
+            <svg id="roofline-chart" width="1000" height="500"></svg>
+        </div>
+        
+        <!-- Memory Hierarchy -->
+        <div class="chart-container">
+            <h2 class="chart-title">💾 Memory Hierarchy</h2>
+            <svg id="memory-chart" width="1000" height="400"></svg>
+        </div>
+    </div>
+    
+    <!-- Tooltip -->
+    <div class="tooltip"></div>
+    
+    <script>
+        // Check if D3 loaded
+        if (typeof d3 === 'undefined') {
+            document.body.innerHTML = '<div style="text-align: center; padding: 50px; color: red;">Error: D3.js library failed to load. Please refresh the page or check your internet connection.</div>';
+        } else {
+            // Color scheme
+            const colors = {
+                'CPU': '#0066CC',
+                'GPU': '#76B900',
+                'TPU': '#4285F4',
+                'Spyre': '#054ADA',
+                'LPU': '#FF6B35'
+            };
+            
+            // Data
+            const processors = ['CPU', 'GPU', 'TPU', 'Spyre', 'LPU'];
+            
+            const metrics = {
+                performance: {
+                    'CPU': 8,
+                    'GPU': 1979,
+                    'TPU': 393,
+                    'Spyre': 100,
+                    'LPU': 188
+                },
+                bandwidth: {
+                    'CPU': 0.307,
+                    'GPU': 3.35,
+                    'TPU': 1.6,
+                    'Spyre': 0.4,
+                    'LPU': 80
+                },
+                efficiency: {
+                    'CPU': 0.023,
+                    'GPU': 2.83,
+                    'TPU': 1.97,
+                    'Spyre': 1.33,
+                    'LPU': 0.63
+                },
+                llama: {
+                    'CPU': 5,
+                    'GPU': 150,
+                    'TPU': 100,
+                    'Spyre': 80,
+                    'LPU': 300
+                }
+            };
+            
+            const tooltip = d3.select('.tooltip');
+            
+            // Performance Chart
+            function drawPerformanceChart(metricKey = 'performance') {
+                const margin = {top: 20, right: 30, bottom: 40, left: 100};
+                const width = 1000;
+                const height = 400;
+                const innerWidth = width - margin.left - margin.right;
+                const innerHeight = height - margin.top - margin.bottom;
+                
+                const svg = d3.select('#performance-chart');
+                svg.selectAll("*").remove();
+                
+                const g = svg.append('g')
+                    .attr('transform', `translate(${margin.left},${margin.top})`);
+                
+                const data = Object.entries(metrics[metricKey]).map(([proc, value]) => ({
+                    processor: proc,
+                    value: value
+                }));
+                
+                // Scales
+                const x = d3.scaleBand()
+                    .range([0, innerWidth])
+                    .padding(0.3)
+                    .domain(processors);
+                
+                const y = d3.scaleLinear()
+                    .range([innerHeight, 0])
+                    .domain([0, d3.max(data, d => d.value) * 1.1]);
+                
+                // Bars
+                g.selectAll('.bar')
+                    .data(data)
+                    .enter().append('rect')
+                    .attr('class', 'bar')
+                    .attr('x', d => x(d.processor))
+                    .attr('width', x.bandwidth())
+                    .attr('y', innerHeight)
+                    .attr('height', 0)
+                    .attr('fill', d => colors[d.processor])
+                    .on('mouseover', function(event, d) {
+                        tooltip.style('opacity', 1)
+                            .html(`<strong>${d.processor}</strong><br>Value: ${d.value.toFixed(2)}`)
+                            .style('left', (event.pageX + 10) + 'px')
+                            .style('top', (event.pageY - 28) + 'px');
+                    })
+                    .on('mouseout', function() {
+                        tooltip.style('opacity', 0);
+                    })
+                    .transition()
+                    .duration(800)
+                    .delay((d, i) => i * 100)
+                    .attr('y', d => y(d.value))
+                    .attr('height', d => innerHeight - y(d.value));
+                
+                // Value labels
+                g.selectAll('.value-label')
+                    .data(data)
+                    .enter().append('text')
+                    .attr('x', d => x(d.processor) + x.bandwidth() / 2)
+                    .attr('y', d => y(d.value) - 5)
+                    .attr('text-anchor', 'middle')
+                    .attr('font-size', '12px')
+                    .attr('font-weight', 'bold')
+                    .text(d => {
+                        if (metricKey === 'performance' && d.value > 1000) {
+                            return `${(d.value/1000).toFixed(1)}k`;
+                        }
+                        return d.value >= 100 ? d.value.toFixed(0) : d.value.toFixed(2);
+                    });
+                
+                // Axes
+                g.append('g')
+                    .attr('transform', `translate(0,${innerHeight})`)
+                    .call(d3.axisBottom(x));
+                
+                g.append('g')
+                    .call(d3.axisLeft(y));
+                
+                // Y-axis label
+                const labels = {
+                    'performance': 'TFLOPS (FP16)',
+                    'bandwidth': 'TB/s',
+                    'efficiency': 'TFLOPS/Watt',
+                    'llama': 'Tokens/Second'
+                };
+                
+                g.append('text')
+                    .attr('transform', 'rotate(-90)')
+                    .attr('y', -70)
+                    .attr('x', -innerHeight/2)
+                    .attr('text-anchor', 'middle')
+                    .attr('font-size', '14px')
+                    .text(labels[metricKey]);
+            }
+            
+            // Roofline Model
+            function drawRooflineModel() {
+                const margin = {top: 30, right: 150, bottom: 60, left: 60};
+                const width = 1000;
+                const height = 500;
+                const innerWidth = width - margin.left - margin.right;
+                const innerHeight = height - margin.top - margin.bottom;
+                
+                const svg = d3.select('#roofline-chart');
+                svg.selectAll("*").remove();
+                
+                const g = svg.append('g')
+                    .attr('transform', `translate(${margin.left},${margin.top})`);
+                
+                // Scales (log scale)
+                const x = d3.scaleLog()
+                    .range([0, innerWidth])
+                    .domain([0.01, 1000]);
+                
+                const y = d3.scaleLog()
+                    .range([innerHeight, 0])
+                    .domain([10, 1000000]);
+                
+                // Processor specs
+                const processorSpecs = {
+                    'CPU': {peak: 4000, bandwidth: 307},
+                    'GPU': {peak: 67000, bandwidth: 3350},
+                    'TPU': {peak: 393000, bandwidth: 1600},
+                    'Spyre': {peak: 100000, bandwidth: 400},
+                    'LPU': {peak: 188000, bandwidth: 80000}
+                };
+                
+                // Draw rooflines
+                Object.entries(processorSpecs).forEach(([proc, specs], idx) => {
+                    const ridge = specs.peak / specs.bandwidth;
+                    const points = [];
+                    
+                    // Create roofline points
+                    for (let ai = 0.01; ai <= 1000; ai *= 1.2) {
+                        const perf = Math.min(specs.bandwidth * ai, specs.peak);
+                        points.push({x: ai, y: perf});
+                    }
+                    
+                    const line = d3.line()
+                        .x(d => x(d.x))
+                        .y(d => y(d.y));
+                    
+                    g.append('path')
+                        .datum(points)
+                        .attr('fill', 'none')
+                        .attr('stroke', colors[proc])
+                        .attr('stroke-width', 3)
+                        .attr('d', line)
+                        .style('opacity', 0)
+                        .transition()
+                        .duration(1000)
+                        .delay(idx * 200)
+                        .style('opacity', 1);
+                    
+                    // Processor label
+                    g.append('text')
+                        .attr('x', x(ridge))
+                        .attr('y', y(specs.peak) - 10)
+                        .attr('text-anchor', 'middle')
+                        .attr('font-size', '11px')
+                        .attr('fill', colors[proc])
+                        .attr('font-weight', 'bold')
+                        .text(`${proc}`);
+                });
+                
+                // AI Workload points
+                const workloads = [
+                    {name: 'GEMM', intensity: 100, performance: 50000, color: '#e74c3c'},
+                    {name: 'Conv2D', intensity: 10, performance: 20000, color: '#3498db'},
+                    {name: 'Attention', intensity: 1, performance: 2000, color: '#2ecc71'},
+                    {name: 'Embedding', intensity: 0.25, performance: 500, color: '#f39c12'}
+                ];
+                
+                g.selectAll('.workload')
+                    .data(workloads)
+                    .enter().append('circle')
+                    .attr('cx', d => x(d.intensity))
+                    .attr('cy', d => y(d.performance))
+                    .attr('r', 6)
+                    .attr('fill', d => d.color)
+                    .style('opacity', 0)
+                    .on('mouseover', function(event, d) {
+                        tooltip.style('opacity', 1)
+                            .html(`<strong>${d.name}</strong><br>Arithmetic Intensity: ${d.intensity}`)
+                            .style('left', (event.pageX + 10) + 'px')
+                            .style('top', (event.pageY - 28) + 'px');
+                    })
+                    .on('mouseout', function() {
+                        tooltip.style('opacity', 0);
+                    })
+                    .transition()
+                    .duration(500)
+                    .delay(1500)
+                    .style('opacity', 1);
+                
+                // Workload labels
+                g.selectAll('.workload-label')
+                    .data(workloads)
+                    .enter().append('text')
+                    .attr('x', d => x(d.intensity))
+                    .attr('y', d => y(d.performance) - 10)
+                    .attr('text-anchor', 'middle')
+                    .attr('font-size', '10px')
+                    .text(d => d.name);
+                
+                // Axes
+                g.append('g')
+                    .attr('transform', `translate(0,${innerHeight})`)
+                    .call(d3.axisBottom(x).tickFormat(d3.format(".2f")));
+                
+                g.append('g')
+                    .call(d3.axisLeft(y).tickFormat(d => {
+                        if (d >= 1000) return `${d/1000}k`;
+                        return d;
+                    }));
+                
+                // Axis labels
+                g.append('text')
+                    .attr('x', innerWidth/2)
+                    .attr('y', innerHeight + 45)
+                    .attr('text-anchor', 'middle')
+                    .attr('font-size', '14px')
+                    .text('Arithmetic Intensity (FLOPS/Byte)');
+                
+                g.append('text')
+                    .attr('transform', 'rotate(-90)')
+                    .attr('y', -45)
+                    .attr('x', -innerHeight/2)
+                    .attr('text-anchor', 'middle')
+                    .attr('font-size', '14px')
+                    .text('Performance (GFLOPS)');
+                
+                // Region labels
+                g.append('text')
+                    .attr('x', x(0.1))
+                    .attr('y', y(100))
+                    .attr('text-anchor', 'middle')
+                    .attr('font-size', '12px')
+                    .attr('fill', '#888')
+                    .text('Memory Bound');
+                
+                g.append('text')
+                    .attr('x', x(100))
+                    .attr('y', y(100000))
+                    .attr('text-anchor', 'middle')
+                    .attr('font-size', '12px')
+                    .attr('fill', '#888')
+                    .text('Compute Bound');
+            }
+            
+            // Memory Hierarchy
+            function drawMemoryHierarchy() {
+                const margin = {top: 20, right: 30, bottom: 100, left: 100};
+                const width = 1000;
+                const height = 400;
+                const innerWidth = width - margin.left - margin.right;
+                const innerHeight = height - margin.top - margin.bottom;
+                
+                const svg = d3.select('#memory-chart');
+                svg.selectAll("*").remove();
+                
+                const g = svg.append('g')
+                    .attr('transform', `translate(${margin.left},${margin.top})`);
+                
+                // Memory data (in MB)
+                const memoryData = {
+                    'CPU': [
+                        {level: 'Registers', size: 0.001, color: '#FFD700'},
+                        {level: 'L1', size: 0.064, color: '#FFA500'},
+                        {level: 'L2', size: 2, color: '#FF6347'},
+                        {level: 'L3', size: 105, color: '#DC143C'},
+                        {level: 'DDR5', size: 131072, color: '#4169E1'}
+                    ],
+                    'GPU': [
+                        {level: 'Registers', size: 0.02, color: '#FFD700'},
+                        {level: 'L1', size: 0.256, color: '#FFA500'},
+                        {level: 'L2', size: 51, color: '#FF6347'},
+                        {level: 'HBM3', size: 81920, color: '#00CED1'}
+                    ],
+                    'TPU': [
+                        {level: 'Registers', size: 0.001, color: '#FFD700'},
+                        {level: 'Buffer', size: 16, color: '#9370DB'},
+                        {level: 'HBM2e', size: 16384, color: '#20B2AA'}
+                    ],
+                    'Spyre': [
+                        {level: 'Registers', size: 0.001, color: '#FFD700'},
+                        {level: 'SRAM', size: 64, color: '#9370DB'},
+                        {level: 'HBM2e', size: 32768, color: '#20B2AA'}
+                    ],
+                    'LPU': [
+                        {level: 'Registers', size: 0.001, color: '#FFD700'},
+                        {level: 'SRAM', size: 230, color: '#9370DB'}
+                    ]
+                };
+                
+                // Scales
+                const x0 = d3.scaleBand()
+                    .rangeRound([0, innerWidth])
+                    .paddingInner(0.3)
+                    .domain(processors);
+                
+                const x1 = d3.scaleBand()
+                    .padding(0.05);
+                
+                const y = d3.scaleLog()
+                    .range([innerHeight, 0])
+                    .domain([0.0001, 200000]);
+                
+                // Draw groups
+                const procGroups = g.selectAll('.proc-group')
+                    .data(processors)
+                    .enter().append('g')
+                    .attr('class', 'proc-group')
+                    .attr('transform', d => `translate(${x0(d)},0)`);
+                
+                // Draw bars
+                procGroups.each(function(proc) {
+                    const data = memoryData[proc];
+                    const group = d3.select(this);
+                    
+                    x1.domain(data.map(d => d.level))
+                        .rangeRound([0, x0.bandwidth()]);
+                    
+                    group.selectAll('.memory-bar')
+                        .data(data)
+                        .enter().append('rect')
+                        .attr('x', d => x1(d.level))
+                        .attr('width', x1.bandwidth())
+                        .attr('y', innerHeight)
+                        .attr('height', 0)
+                        .attr('fill', d => d.color)
+                        .on('mouseover', function(event, d) {
+                            const sizeStr = d.size < 1 ? `${(d.size * 1024).toFixed(1)} KB` :
+                                           d.size < 1024 ? `${d.size.toFixed(1)} MB` :
+                                           `${(d.size / 1024).toFixed(1)} GB`;
+                            tooltip.style('opacity', 1)
+                                .html(`<strong>${proc} - ${d.level}</strong><br>Size: ${sizeStr}`)
+                                .style('left', (event.pageX + 10) + 'px')
+                                .style('top', (event.pageY - 28) + 'px');
+                        })
+                        .on('mouseout', function() {
+                            tooltip.style('opacity', 0);
+                        })
+                        .transition()
+                        .duration(800)
+                        .delay((d, i) => processors.indexOf(proc) * 200 + i * 100)
+                        .attr('y', d => y(Math.max(d.size, 0.0001)))
+                        .attr('height', d => innerHeight - y(Math.max(d.size, 0.0001)));
+                });
+                
+                // Axes
+                g.append('g')
+                    .attr('transform', `translate(0,${innerHeight})`)
+                    .call(d3.axisBottom(x0));
+                
+                g.append('g')
+                    .call(d3.axisLeft(y).tickFormat(d => {
+                        if (d < 1) return `${(d * 1024).toFixed(0)} KB`;
+                        if (d < 1024) return `${d.toFixed(0)} MB`;
+                        return `${(d / 1024).toFixed(0)} GB`;
+                    }));
+                
+                // Y-axis label
+                g.append('text')
+                    .attr('transform', 'rotate(-90)')
+                    .attr('y', -70)
+                    .attr('x', -innerHeight/2)
+                    .attr('text-anchor', 'middle')
+                    .attr('font-size', '14px')
+                    .text('Memory Size (Log Scale)');
+                
+                // Legend
+                const legendData = [
+                    {label: 'Registers', color: '#FFD700'},
+                    {label: 'L1/L2/L3 Cache', color: '#FFA500'},
+                    {label: 'SRAM/Buffer', color: '#9370DB'},
+                    {label: 'HBM/DDR', color: '#20B2AA'}
+                ];
+                
+                const legend = g.append('g')
+                    .attr('transform', `translate(${innerWidth - 150}, 20)`);
+                
+                legendData.forEach((item, i) => {
+                    const legendRow = legend.append('g')
+                        .attr('transform', `translate(0, ${i * 20})`);
+                    
+                    legendRow.append('rect')
+                        .attr('width', 15)
+                        .attr('height', 15)
+                        .attr('fill', item.color);
+                    
+                    legendRow.append('text')
+                        .attr('x', 20)
+                        .attr('y', 12)
+                        .attr('font-size', '11px')
+                        .text(item.label);
+                });
+            }
+            
+            // Update chart function
+            function updateChart() {
+                const metric = document.getElementById('metric-selector').value;
+                drawPerformanceChart(metric);
+            }
+            
+            // Initialize charts
+            drawPerformanceChart();
+            drawRooflineModel();
+            drawMemoryHierarchy();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+#!/bin/bash
+
+# GitHub Repository Setup Script
+# This script helps you push this repository to GitHub
+
+echo "🚀 GitHub Repository Setup for Processor Architecture Comparison"
+echo "================================================"
+echo ""
+echo "Prerequisites:"
+echo "1. Create a new repository on GitHub (https://github.com/new)"
+echo "2. Name it: processor-architecture-comparison"
+echo "3. Don't initialize it with README, license, or .gitignore"
+echo ""
+echo "Once created, run these commands:"
+echo ""
+echo "# Add your GitHub repository as remote origin"
+echo "git remote add origin https://github.com/YOUR_USERNAME/processor-architecture-comparison.git"
+echo ""
+echo "# Rename branch to main (GitHub default)"
+echo "git branch -M main"
+echo ""
+echo "# Push to GitHub"
+echo "git push -u origin main"
+echo ""
+echo "================================================"
+echo ""
+echo "Alternative: Using GitHub CLI (if installed)"
+echo ""
+echo "gh repo create processor-architecture-comparison --public --source=. --remote=origin --push"
+echo ""
+echo "================================================"
+echo ""
+echo "Your repository structure:"
+echo ""
+tree -L 2 2>/dev/null || ls -la
+
+echo ""
+echo "Repository is ready to be pushed to GitHub!"
+echo "Total files: $(git ls-files | wc -l)"
+echo "Repository size: $(du -sh . | cut -f1)"

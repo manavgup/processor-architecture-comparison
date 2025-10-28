@@ -1,0 +1,10 @@
+# Requirements for Processor Architecture Comparison Visualizations
+
+# Core data processing and visualization
+plotly>=6.3.0
+pandas>=2.0.0
+numpy>=1.24.0
+
+# Optional: For extended functionality
+# jupyter>=1.0.0  # For notebook-based exploration
+# dash>=2.14.0    # For creating web applications

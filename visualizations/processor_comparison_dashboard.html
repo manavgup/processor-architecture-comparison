@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Processor Architecture Comparison - Interactive Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+        }
+        
+        .dashboard {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-size: 2.5em;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 40px;
+            font-size: 1.2em;
+        }
+        
+        .viz-container {
+            margin-bottom: 50px;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            position: relative;
+        }
+        
+        .viz-title {
+            font-size: 1.5em;
+            font-weight: 600;
+            color: #34495e;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .processor-legend {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+        
+        .tooltip {
+            position: absolute;
+            text-align: left;
+            padding: 10px;
+            font-size: 12px;
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            border-radius: 5px;
+            pointer-events: none;
+            transition: all 0.2s;
+            z-index: 1000;
+        }
+        
+        .axis-label {
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .grid line {
+            stroke: #e0e0e0;
+            stroke-opacity: 0.7;
+        }
+        
+        .grid path {
+            stroke-width: 0;
+        }
+        
+        .bar {
+            transition: opacity 0.3s;
+            cursor: pointer;
+        }
+        
+        .bar:hover {
+            opacity: 0.8;
+        }
+        
+        .control-panel {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-bottom: 30px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+        
+        button:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+        
+        button.active {
+            background: #e74c3c;
+        }
+        
+        .metric-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+        
+        .metric-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.15);
+        }
+        
+        .metric-value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .metric-label {
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+        
+        #roofline-chart {
+            overflow: visible;
+        }
+        
+        .annotation {
+            font-size: 11px;
+            font-weight: 500;
+        }
+        
+        .workload-point {
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .workload-point:hover {
+            transform: scale(1.5);
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <h1>🖥️ Processor Architecture Comparison</h1>
+        <div class="subtitle">CPU vs GPU vs TPU vs IBM Spyre vs Groq LPU</div>
+        
+        <!-- Processor Legend -->
+        <div class="processor-legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background: #0066CC;"></div>
+                <span>CPU (Xeon)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #76B900;"></div>
+                <span>GPU (H100)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #4285F4;"></div>
+                <span>TPU (v5e)</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #054ADA;"></div>
+                <span>IBM Spyre</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: #FF6B35;"></div>
+                <span>Groq LPU</span>
+            </div>
+        </div>
+        
+        <!-- Control Panel -->
+        <div class="control-panel">
+            <button onclick="toggleAnimation()">Toggle Animation</button>
+            <button onclick="changeMetric()">Switch Metric View</button>
+            <button onclick="resetZoom()">Reset Zoom</button>
+        </div>
+        
+        <!-- Performance Comparison Bar Chart -->
+        <div class="viz-container">
+            <div class="viz-title">
+                Performance Metrics Comparison
+                <select id="metric-selector" onchange="updateBarChart()">
+                    <option value="tflops">Peak TFLOPS (FP16)</option>
+                    <option value="memory">Memory Bandwidth (TB/s)</option>
+                    <option value="efficiency">TOPS/Watt (INT8)</option>
+                    <option value="latency">Batch=1 Latency (μs)</option>
+                </select>
+            </div>
+            <svg id="performance-chart" width="100%" height="400"></svg>
+        </div>
+        
+        <!-- Roofline Model -->
+        <div class="viz-container">
+            <div class="viz-title">Roofline Model: Compute vs Memory Bound Analysis</div>
+            <svg id="roofline-chart" width="100%" height="500"></svg>
+        </div>
+        
+        <!-- Memory Hierarchy -->
+        <div class="viz-container">
+            <div class="viz-title">Memory Hierarchy Architecture</div>
+            <svg id="memory-chart" width="100%" height="400"></svg>
+        </div>
+        
+        <!-- LLM Deployment Metrics -->
+        <div class="viz-container">
+            <div class="viz-title">LLaMA 70B Deployment Performance</div>
+            <div id="llm-metrics" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px;"></div>
+        </div>
+        
+        <!-- Architectural Features Comparison -->
+        <div class="viz-container">
+            <div class="viz-title">Architectural Features Matrix</div>
+            <svg id="features-matrix" width="100%" height="500"></svg>
+        </div>
+    </div>
+    
+    <!-- Tooltip div -->
+    <div class="tooltip" style="opacity: 0;"></div>
+    
+    <script>
+        // Color scheme
+        const colors = {
+            'CPU': '#0066CC',
+            'GPU': '#76B900',
+            'TPU': '#4285F4',
+            'Spyre': '#054ADA',
+            'LPU': '#FF6B35'
+        };
+        
+        // Processor data
+        const processors = ['CPU', 'GPU', 'TPU', 'Spyre', 'LPU'];
+        
+        const performanceData = {
+            tflops: {
+                'CPU': 8,
+                'GPU': 1979,
+                'TPU': 393,
+                'Spyre': 100,
+                'LPU': 188
+            },
+            memory: {
+                'CPU': 0.307,
+                'GPU': 3.35,
+                'TPU': 1.6,
+                'Spyre': 0.4,
+                'LPU': 80
+            },
+            efficiency: {
+                'CPU': 5,
+                'GPU': 142,
+                'TPU': 393,
+                'Spyre': 267,
+                'LPU': 250
+            },
+            latency: {
+                'CPU': 100,
+                'GPU': 500,
+                'TPU': 200,
+                'Spyre': 50,
+                'LPU': 10
+            }
+        };
+        
+        // Initialize tooltips
+        const tooltip = d3.select('.tooltip');
+        
+        // Performance Bar Chart
+        function createPerformanceChart() {
+            const margin = {top: 20, right: 30, bottom: 40, left: 100};
+            const container = d3.select('#performance-chart');
+            const width = container.node().getBoundingClientRect().width;
+            const height = 400;
+            const innerWidth = width - margin.left - margin.right;
+            const innerHeight = height - margin.top - margin.bottom;
+            
+            const svg = container
+                .attr('width', width)
+                .attr('height', height);
+            
+            svg.selectAll("*").remove();
+            
+            const g = svg.append('g')
+                .attr('transform', `translate(${margin.left},${margin.top})`);
+            
+            const metric = document.getElementById('metric-selector').value;
+            const data = Object.entries(performanceData[metric]).map(([proc, value]) => ({
+                processor: proc,
+                value: value
+            }));
+            
+            // Scales
+            const x = d3.scaleBand()
+                .range([0, innerWidth])
+                .padding(0.3)
+                .domain(data.map(d => d.processor));
+            
+            const y = d3.scaleLinear()
+                .range([innerHeight, 0])
+                .domain([0, d3.max(data, d => d.value) * 1.1]);
+            
+            // Grid
+            g.append('g')
+                .attr('class', 'grid')
+                .attr('transform', `translate(0,${innerHeight})`)
+                .call(d3.axisBottom(x).tickSize(-innerHeight).tickFormat(''));
+            
+            g.append('g')
+                .attr('class', 'grid')
+                .call(d3.axisLeft(y).tickSize(-innerWidth).tickFormat(''));
+            
+            // Bars
+            g.selectAll('.bar')
+                .data(data)
+                .enter().append('rect')
+                .attr('class', 'bar')
+                .attr('x', d => x(d.processor))
+                .attr('width', x.bandwidth())
+                .attr('y', innerHeight)
+                .attr('height', 0)
+                .attr('fill', d => colors[d.processor])
+                .on('mouseover', function(event, d) {
+                    tooltip.style('opacity', 1)
+                        .html(`<strong>${d.processor}</strong><br>Value: ${d.value.toFixed(2)}`)
+                        .style('left', (event.pageX + 10) + 'px')
+                        .style('top', (event.pageY - 28) + 'px');
+                })
+                .on('mouseout', function() {
+                    tooltip.style('opacity', 0);
+                })
+                .transition()
+                .duration(800)
+                .delay((d, i) => i * 100)
+                .attr('y', d => y(d.value))
+                .attr('height', d => innerHeight - y(d.value));
+            
+            // Value labels
+            g.selectAll('.label')
+                .data(data)
+                .enter().append('text')
+                .attr('class', 'label')
+                .attr('x', d => x(d.processor) + x.bandwidth() / 2)
+                .attr('y', d => y(d.value) - 5)
+                .attr('text-anchor', 'middle')
+                .attr('font-size', '12px')
+                .attr('font-weight', 'bold')
+                .text(d => d.value >= 1000 ? `${(d.value/1000).toFixed(1)}k` : d.value.toFixed(1));
+            
+            // Axes
+            g.append('g')
+                .attr('transform', `translate(0,${innerHeight})`)
+                .call(d3.axisBottom(x));
+            
+            g.append('g')
+                .call(d3.axisLeft(y));
+            
+            // Y-axis label
+            g.append('text')
+                .attr('transform', 'rotate(-90)')
+                .attr('y', 0 - margin.left + 15)
+                .attr('x', 0 - (innerHeight / 2))
+                .attr('text-anchor', 'middle')
+                .attr('class', 'axis-label')
+                .text(getMetricLabel(metric));
+        }
+        
+        function getMetricLabel(metric) {
+            const labels = {
+                'tflops': 'TFLOPS (FP16)',
+                'memory': 'Memory Bandwidth (TB/s)',
+                'efficiency': 'TOPS/Watt (INT8)',
+                'latency': 'Latency (microseconds)'
+            };
+            return labels[metric] || metric;
+        }
+        
+        // Roofline Model
+        function createRooflineModel() {
+            const margin = {top: 30, right: 150, bottom: 60, left: 60};
+            const container = d3.select('#roofline-chart');
+            const width = container.node().getBoundingClientRect().width;
+            const height = 500;
+            const innerWidth = width - margin.left - margin.right;
+            const innerHeight = height - margin.top - margin.bottom;
+            
+            const svg = container
+                .attr('width', width)
+                .attr('height', height);
+            
+            svg.selectAll("*").remove();
+            
+            const g = svg.append('g')
+                .attr('transform', `translate(${margin.left},${margin.top})`);
+            
+            // Scales (log scale)
+            const x = d3.scaleLog()
+                .range([0, innerWidth])
+                .domain([0.01, 1000]);
+            
+            const y = d3.scaleLog()
+                .range([innerHeight, 0])
+                .domain([10, 1000000]);
+            
+            // Processor specs for roofline
+            const processorSpecs = {
+                'CPU': {peak: 4000, bandwidth: 307},
+                'GPU': {peak: 67000, bandwidth: 3350},
+                'TPU': {peak: 393000, bandwidth: 1600},
+                'Spyre': {peak: 100000, bandwidth: 400},
+                'LPU': {peak: 188000, bandwidth: 80000}
+            };
+            
+            // Draw rooflines
+            Object.entries(processorSpecs).forEach(([proc, specs]) => {
+                const ridge = specs.peak / specs.bandwidth;
+                const points = [];
+                
+                // Memory bound region
+                for (let ai = 0.01; ai <= ridge; ai *= 1.5) {
+                    points.push({x: ai, y: specs.bandwidth * ai});
+                }
+                
+                // Ridge point
+                points.push({x: ridge, y: specs.peak});
+                
+                // Compute bound region
+                for (let ai = ridge * 1.5; ai <= 1000; ai *= 1.5) {
+                    points.push({x: ai, y: specs.peak});
+                }
+                
+                const line = d3.line()
+                    .x(d => x(d.x))
+                    .y(d => y(d.y));
+                
+                g.append('path')
+                    .datum(points)
+                    .attr('fill', 'none')
+                    .attr('stroke', colors[proc])
+                    .attr('stroke-width', 3)
+                    .attr('d', line)
+                    .style('opacity', 0)
+                    .transition()
+                    .duration(1000)
+                    .delay(processors.indexOf(proc) * 200)
+                    .style('opacity', 1);
+                
+                // Label
+                g.append('text')
+                    .attr('x', x(ridge))
+                    .attr('y', y(specs.peak) - 10)
+                    .attr('text-anchor', 'middle')
+                    .attr('font-size', '11px')
+                    .attr('fill', colors[proc])
+                    .attr('font-weight', 'bold')
+                    .text(`${proc} (${(specs.peak/1000).toFixed(0)} TFLOPS)`);
+            });
+            
+            // Add AI workload points
+            const workloads = [
+                {name: 'GEMM', intensity: 100, performance: 50000, color: '#e74c3c'},
+                {name: 'Conv2D', intensity: 10, performance: 20000, color: '#3498db'},
+                {name: 'Attention', intensity: 1, performance: 2000, color: '#2ecc71'},
+                {name: 'Embedding', intensity: 0.25, performance: 500, color: '#f39c12'},
+                {name: 'Softmax', intensity: 0.1, performance: 100, color: '#9b59b6'}
+            ];
+            
+            g.selectAll('.workload-point')
+                .data(workloads)
+                .enter().append('circle')
+                .attr('class', 'workload-point')
+                .attr('cx', d => x(d.intensity))
+                .attr('cy', d => y(d.performance))
+                .attr('r', 0)
+                .attr('fill', d => d.color)
+                .on('mouseover', function(event, d) {
+                    tooltip.style('opacity', 1)
+                        .html(`<strong>${d.name}</strong><br>Intensity: ${d.intensity}<br>Performance: ${d.performance} GFLOPS`)
+                        .style('left', (event.pageX + 10) + 'px')
+                        .style('top', (event.pageY - 28) + 'px');
+                })
+                .on('mouseout', function() {
+                    tooltip.style('opacity', 0);
+                })
+                .transition()
+                .duration(500)
+                .delay((d, i) => 2000 + i * 100)
+                .attr('r', 8);
+            
+            // Workload labels
+            g.selectAll('.workload-label')
+                .data(workloads)
+                .enter().append('text')
+                .attr('x', d => x(d.intensity))
+                .attr('y', d => y(d.performance) - 12)
+                .attr('text-anchor', 'middle')
+                .attr('font-size', '10px')
+                .attr('font-weight', 'bold')
+                .text(d => d.name)
+                .style('opacity', 0)
+                .transition()
+                .duration(500)
+                .delay((d, i) => 2000 + i * 100)
+                .style('opacity', 1);
+            
+            // Axes
+            g.append('g')
+                .attr('transform', `translate(0,${innerHeight})`)
+                .call(d3.axisBottom(x).tickFormat(d3.format(".2f")));
+            
+            g.append('g')
+                .call(d3.axisLeft(y).tickFormat(d => {
+                    if (d >= 1000) return `${d/1000}k`;
+                    return d;
+                }));
+            
+            // Axis labels
+            g.append('text')
+                .attr('transform', `translate(${innerWidth/2},${innerHeight + 40})`)
+                .attr('text-anchor', 'middle')
+                .attr('class', 'axis-label')
+                .text('Arithmetic Intensity (FLOPS/Byte)');
+            
+            g.append('text')
+                .attr('transform', 'rotate(-90)')
+                .attr('y', -45)
+                .attr('x', -innerHeight/2)
+                .attr('text-anchor', 'middle')
+                .attr('class', 'axis-label')
+                .text('Performance (GFLOPS)');
+            
+            // Region labels
+            g.append('text')
+                .attr('x', x(0.1))
+                .attr('y', y(100))
+                .attr('text-anchor', 'middle')
+                .attr('font-size', '14px')
+                .attr('fill', '#95a5a6')
+                .attr('opacity', 0.7)
+                .text('Memory Bound');
+            
+            g.append('text')
+                .attr('x', x(100))
+                .attr('y', y(100000))
+                .attr('text-anchor', 'middle')
+                .attr('font-size', '14px')
+                .attr('fill', '#95a5a6')
+                .attr('opacity', 0.7)
+                .text('Compute Bound');
+        }
+        
+        // Memory Hierarchy Visualization
+        function createMemoryHierarchy() {
+            const margin = {top: 20, right: 30, bottom: 60, left: 100};
+            const container = d3.select('#memory-chart');
+            const width = container.node().getBoundingClientRect().width;
+            const height = 400;
+            const innerWidth = width - margin.left - margin.right;
+            const innerHeight = height - margin.top - margin.bottom;
+            
+            const svg = container
+                .attr('width', width)
+                .attr('height', height);
+            
+            svg.selectAll("*").remove();
+            
+            const g = svg.append('g')
+                .attr('transform', `translate(${margin.left},${margin.top})`);
+            
+            // Memory hierarchy data (in MB, log scale)
+            const memoryData = [
+                {proc: 'CPU', level: 'Registers', size: 0.001, color: '#FFD700'},
+                {proc: 'CPU', level: 'L1', size: 0.064, color: '#FFA500'},
+                {proc: 'CPU', level: 'L2', size: 2, color: '#FF6347'},
+                {proc: 'CPU', level: 'L3', size: 105, color: '#DC143C'},
+                {proc: 'CPU', level: 'DDR5', size: 131072, color: '#4169E1'},
+                
+                {proc: 'GPU', level: 'Registers', size: 0.02, color: '#FFD700'},
+                {proc: 'GPU', level: 'L1', size: 0.256, color: '#FFA500'},
+                {proc: 'GPU', level: 'L2', size: 51, color: '#FF6347'},
+                {proc: 'GPU', level: 'HBM3', size: 81920, color: '#00CED1'},
+                
+                {proc: 'TPU', level: 'Registers', size: 0.001, color: '#FFD700'},
+                {proc: 'TPU', level: 'Buffer', size: 16, color: '#9370DB'},
+                {proc: 'TPU', level: 'HBM2e', size: 16384, color: '#20B2AA'},
+                
+                {proc: 'Spyre', level: 'Registers', size: 0.001, color: '#FFD700'},
+                {proc: 'Spyre', level: 'SRAM', size: 64, color: '#9370DB'},
+                {proc: 'Spyre', level: 'HBM2e', size: 32768, color: '#20B2AA'},
+                
+                {proc: 'LPU', level: 'Registers', size: 0.001, color: '#FFD700'},
+                {proc: 'LPU', level: 'SRAM', size: 230, color: '#9370DB'},
+                {proc: 'LPU', level: 'None', size: 0.001, color: '#D3D3D3'}
+            ];
+            
+            // Scales
+            const x0 = d3.scaleBand()
+                .rangeRound([0, innerWidth])
+                .paddingInner(0.2)
+                .domain(processors);
+            
+            const x1 = d3.scaleBand()
+                .padding(0.05)
+                .domain(['Registers', 'L1', 'L2', 'L3', 'Buffer', 'SRAM', 'DDR5', 'HBM3', 'HBM2e', 'None'])
+                .rangeRound([0, x0.bandwidth()]);
+            
+            const y = d3.scaleLog()
+                .range([innerHeight, 0])
+                .domain([0.001, 200000]);
+            
+            // Group data by processor
+            const groupedData = d3.group(memoryData, d => d.proc);
+            
+            // Draw bars for each processor group
+            const procGroups = g.selectAll('.proc-group')
+                .data(Array.from(groupedData))
+                .enter().append('g')
+                .attr('class', 'proc-group')
+                .attr('transform', d => `translate(${x0(d[0])},0)`);
+            
+            procGroups.selectAll('.memory-bar')
+                .data(d => d[1])
+                .enter().append('rect')
+                .attr('class', 'memory-bar')
+                .attr('x', d => x1(d.level))
+                .attr('width', x1.bandwidth())
+                .attr('y', innerHeight)
+                .attr('height', 0)
+                .attr('fill', d => d.color)
+                .on('mouseover', function(event, d) {
+                    const sizeStr = d.size < 1 ? `${(d.size * 1024).toFixed(1)} KB` :
+                                   d.size < 1024 ? `${d.size.toFixed(1)} MB` :
+                                   `${(d.size / 1024).toFixed(1)} GB`;
+                    tooltip.style('opacity', 1)
+                        .html(`<strong>${d.proc} - ${d.level}</strong><br>Size: ${sizeStr}`)
+                        .style('left', (event.pageX + 10) + 'px')
+                        .style('top', (event.pageY - 28) + 'px');
+                })
+                .on('mouseout', function() {
+                    tooltip.style('opacity', 0);
+                })
+                .transition()
+                .duration(800)
+                .delay((d, i) => processors.indexOf(d.proc) * 200 + i * 50)
+                .attr('y', d => y(Math.max(d.size, 0.001)))
+                .attr('height', d => innerHeight - y(Math.max(d.size, 0.001)));
+            
+            // Axes
+            g.append('g')
+                .attr('transform', `translate(0,${innerHeight})`)
+                .call(d3.axisBottom(x0));
+            
+            g.append('g')
+                .call(d3.axisLeft(y).tickFormat(d => {
+                    if (d < 1) return `${(d * 1024).toFixed(0)} KB`;
+                    if (d < 1024) return `${d.toFixed(0)} MB`;
+                    return `${(d / 1024).toFixed(0)} GB`;
+                }));
+            
+            // Y-axis label
+            g.append('text')
+                .attr('transform', 'rotate(-90)')
+                .attr('y', -70)
+                .attr('x', -innerHeight/2)
+                .attr('text-anchor', 'middle')
+                .attr('class', 'axis-label')
+                .text('Memory Size (Log Scale)');
+        }
+        
+        // LLM Deployment Metrics Cards
+        function createLLMMetrics() {
+            const metricsData = [
+                {proc: 'CPU', tokens: 5, latency: 200, power: 350, cost: 2.50},
+                {proc: 'GPU', tokens: 150, latency: 7, power: 700, cost: 0.20},
+                {proc: 'TPU', tokens: 100, latency: 10, power: 200, cost: 0.15},
+                {proc: 'Spyre', tokens: 80, latency: 12, power: 75, cost: 0.10},
+                {proc: 'LPU', tokens: 300, latency: 3, power: 300, cost: 0.25}
+            ];
+            
+            const container = d3.select('#llm-metrics');
+            container.selectAll("*").remove();
+            
+            metricsData.forEach(d => {
+                const card = container.append('div')
+                    .attr('class', 'metric-card')
+                    .style('border-left', `4px solid ${colors[d.proc]}`);
+                
+                card.append('h3')
+                    .style('color', colors[d.proc])
+                    .style('margin', '0 0 10px 0')
+                    .text(d.proc);
+                
+                card.append('div')
+                    .attr('class', 'metric-value')
+                    .text(d.tokens);
+                
+                card.append('div')
+                    .attr('class', 'metric-label')
+                    .text('Tokens/sec');
+                
+                card.append('div')
+                    .style('margin-top', '10px')
+                    .style('font-size', '12px')
+                    .html(`
+                        <div>P50 Latency: <strong>${d.latency}ms</strong></div>
+                        <div>Power: <strong>${d.power}W</strong></div>
+                        <div>Cost: <strong>$${d.cost}/M tokens</strong></div>
+                        <div>Perf/Watt: <strong>${(d.tokens/d.power).toFixed(2)}</strong></div>
+                    `);
+            });
+        }
+        
+        // Architectural Features Matrix
+        function createFeaturesMatrix() {
+            const margin = {top: 20, right: 30, bottom: 100, left: 150};
+            const container = d3.select('#features-matrix');
+            const width = container.node().getBoundingClientRect().width;
+            const height = 500;
+            const innerWidth = width - margin.left - margin.right;
+            const innerHeight = height - margin.top - margin.bottom;
+            
+            const svg = container
+                .attr('width', width)
+                .attr('height', height);
+            
+            svg.selectAll("*").remove();
+            
+            const g = svg.append('g')
+                .attr('transform', `translate(${margin.left},${margin.top})`);
+            
+            const features = [
+                'FP64 Support',
+                'FP32 Support',
+                'FP16/BF16 Support',
+                'INT8 Support',
+                'INT4 Support',
+                'Tensor Cores',
+                'Systolic Array',
+                'On-chip SRAM',
+                'HBM Memory',
+                'Deterministic',
+                'Approximate Computing',
+                'Multi-precision'
+            ];
+            
+            // Feature support matrix (1 = full, 0.5 = partial, 0 = none)
+            const featureMatrix = [
+                [1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 1],  // CPU
+                [1, 1, 1, 1, 1, 1, 0, 0, 1, 0, 0, 1],  // GPU
+                [0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0],  // TPU
+                [0, 0, 1, 1, 1, 0, 0, 1, 1, 0, 1, 1],  // Spyre
+                [0, 0, 1, 1, 0, 0, 1, 1, 0, 1, 0, 0]   // LPU
+            ];
+            
+            const x = d3.scaleBand()
+                .range([0, innerWidth])
+                .padding(0.05)
+                .domain(features);
+            
+            const y = d3.scaleBand()
+                .range([0, innerHeight])
+                .padding(0.05)
+                .domain(processors);
+            
+            // Create cells
+            processors.forEach((proc, i) => {
+                features.forEach((feature, j) => {
+                    const value = featureMatrix[i][j];
+                    const color = value === 1 ? '#2ecc71' : 
+                                 value === 0.5 ? '#f39c12' : '#ecf0f1';
+                    
+                    g.append('rect')
+                        .attr('x', x(feature))
+                        .attr('y', y(proc))
+                        .attr('width', x.bandwidth())
+                        .attr('height', y.bandwidth())
+                        .attr('fill', color)
+                        .attr('stroke', '#fff')
+                        .attr('stroke-width', 2)
+                        .style('opacity', 0)
+                        .on('mouseover', function(event) {
+                            const support = value === 1 ? 'Full Support' :
+                                          value === 0.5 ? 'Partial Support' : 'Not Supported';
+                            tooltip.style('opacity', 1)
+                                .html(`<strong>${proc}</strong><br>${feature}: ${support}`)
+                                .style('left', (event.pageX + 10) + 'px')
+                                .style('top', (event.pageY - 28) + 'px');
+                        })
+                        .on('mouseout', function() {
+                            tooltip.style('opacity', 0);
+                        })
+                        .transition()
+                        .duration(50)
+                        .delay(i * 100 + j * 20)
+                        .style('opacity', 1);
+                    
+                    // Add checkmark or X
+                    if (value === 1) {
+                        g.append('text')
+                            .attr('x', x(feature) + x.bandwidth() / 2)
+                            .attr('y', y(proc) + y.bandwidth() / 2)
+                            .attr('text-anchor', 'middle')
+                            .attr('dominant-baseline', 'middle')
+                            .attr('font-size', '18px')
+                            .text('✓')
+                            .style('opacity', 0)
+                            .transition()
+                            .duration(50)
+                            .delay(i * 100 + j * 20 + 50)
+                            .style('opacity', 1);
+                    }
+                });
+            });
+            
+            // X-axis (features)
+            g.append('g')
+                .attr('transform', `translate(0,${innerHeight})`)
+                .call(d3.axisBottom(x))
+                .selectAll('text')
+                .attr('transform', 'rotate(-45)')
+                .style('text-anchor', 'end');
+            
+            // Y-axis (processors)
+            g.append('g')
+                .call(d3.axisLeft(y));
+            
+            // Legend
+            const legend = g.append('g')
+                .attr('transform', `translate(${innerWidth - 150}, -15)`);
+            
+            const legendItems = [
+                {color: '#2ecc71', label: 'Full Support'},
+                {color: '#f39c12', label: 'Partial'},
+                {color: '#ecf0f1', label: 'Not Supported'}
+            ];
+            
+            legendItems.forEach((item, i) => {
+                legend.append('rect')
+                    .attr('x', i * 50)
+                    .attr('y', 0)
+                    .attr('width', 15)
+                    .attr('height', 15)
+                    .attr('fill', item.color)
+                    .attr('stroke', '#333')
+                    .attr('stroke-width', 1);
+                
+                legend.append('text')
+                    .attr('x', i * 50 + 18)
+                    .attr('y', 12)
+                    .attr('font-size', '10px')
+                    .text(item.label);
+            });
+        }
+        
+        // Animation control
+        let animationEnabled = true;
+        function toggleAnimation() {
+            animationEnabled = !animationEnabled;
+            event.target.classList.toggle('active');
+            // Re-render charts with or without animation
+            initializeCharts();
+        }
+        
+        // Metric switching
+        function updateBarChart() {
+            createPerformanceChart();
+        }
+        
+        // Change metric view
+        let currentMetricIndex = 0;
+        const metrics = ['tflops', 'memory', 'efficiency', 'latency'];
+        function changeMetric() {
+            currentMetricIndex = (currentMetricIndex + 1) % metrics.length;
+            document.getElementById('metric-selector').value = metrics[currentMetricIndex];
+            updateBarChart();
+        }
+        
+        // Reset zoom (placeholder for future implementation)
+        function resetZoom() {
+            initializeCharts();
+        }
+        
+        // Initialize all charts
+        function initializeCharts() {
+            createPerformanceChart();
+            createRooflineModel();
+            createMemoryHierarchy();
+            createLLMMetrics();
+            createFeaturesMatrix();
+        }
+        
+        // Initial load
+        initializeCharts();
+        
+        // Handle window resize
+        window.addEventListener('resize', () => {
+            initializeCharts();
+        });
+    </script>
+</body>
+</html>
