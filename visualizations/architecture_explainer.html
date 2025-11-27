@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Cambrian Explosion of Silicon | Architecture Deep Dive</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #06060a;
+            --bg-section: #0c0c12;
+            --bg-card: #12121a;
+            --border-subtle: #1e1e2a;
+            --border-glow: #2a2a40;
+            --text-primary: #f0f0f5;
+            --text-secondary: #9898a8;
+            --text-muted: #5a5a6a;
+
+            --accent-blue: #4a9eff;
+            --accent-green: #76b900;
+            --accent-red: #ea4335;
+            --accent-orange: #ff6b35;
+            --accent-purple: #a855f7;
+
+            --transition-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            line-height: 1.7;
+            overflow-x: hidden;
+        }
+
+        /* Typography */
+        h1, h2, h3 {
+            font-family: 'Instrument Serif', serif;
+            font-weight: 400;
+        }
+
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* Navigation */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            padding: 1rem 2rem;
+            background: linear-gradient(to bottom, var(--bg-deep), transparent);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-logo {
+            font-weight: 600;
+            font-size: 0.875rem;
+            letter-spacing: 0.05em;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .nav-links a {
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 0.8rem;
+            letter-spacing: 0.02em;
+            transition: color 0.3s;
+        }
+
+        .nav-links a:hover {
+            color: var(--text-primary);
+        }
+
+        /* Progress indicator */
+        .progress-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--accent-blue), var(--accent-orange));
+            z-index: 101;
+            width: 0%;
+            transition: width 0.1s;
+        }
+
+        /* Hero Section */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 4rem 2rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero-bg {
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 80% 50% at 50% 0%, rgba(74, 158, 255, 0.08), transparent),
+                radial-gradient(ellipse 60% 40% at 80% 100%, rgba(255, 107, 53, 0.06), transparent);
+            pointer-events: none;
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+            max-width: 900px;
+        }
+
+        .hero-badge {
+            display: inline-block;
+            padding: 0.5rem 1.5rem;
+            border: 1px solid var(--border-subtle);
+            border-radius: 100px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 2rem;
+        }
+
+        .hero h1 {
+            font-size: clamp(3rem, 8vw, 6rem);
+            line-height: 1.05;
+            letter-spacing: -0.03em;
+            margin-bottom: 1.5rem;
+        }
+
+        .hero h1 em {
+            font-style: italic;
+            color: var(--accent-orange);
+        }
+
+        .hero-subtitle {
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto 3rem;
+        }
+
+        .scroll-indicator {
+            position: absolute;
+            bottom: 3rem;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-muted);
+            font-size: 0.75rem;
+            letter-spacing: 0.1em;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateX(-50%) translateY(0); }
+            50% { transform: translateX(-50%) translateY(8px); }
+        }
+
+        /* Section base styles */
+        section {
+            padding: 8rem 2rem;
+            position: relative;
+        }
+
+        .section-content {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .section-header {
+            margin-bottom: 4rem;
+        }
+
+        .section-number {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            letter-spacing: 0.2em;
+            margin-bottom: 1rem;
+            display: block;
+        }
+
+        .section-header h2 {
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            line-height: 1.15;
+            margin-bottom: 1.5rem;
+        }
+
+        .section-header p {
+            font-size: 1.125rem;
+            color: var(--text-secondary);
+            max-width: 700px;
+        }
+
+        /* Timeline Section */
+        .timeline-section {
+            background: var(--bg-section);
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: 3rem;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(to bottom, var(--accent-blue), var(--accent-orange), transparent);
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-bottom: 4rem;
+            opacity: 0;
+            transform: translateX(-20px);
+            transition: all 0.6s var(--transition-smooth);
+        }
+
+        .timeline-item.visible {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -3rem;
+            top: 0.5rem;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--bg-deep);
+            border: 2px solid var(--accent-blue);
+            transform: translateX(-5px);
+        }
+
+        .timeline-item.milestone::before {
+            width: 16px;
+            height: 16px;
+            background: var(--accent-orange);
+            border-color: var(--accent-orange);
+            transform: translateX(-7px);
+        }
+
+        .timeline-year {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--accent-blue);
+            margin-bottom: 0.5rem;
+        }
+
+        .timeline-item.milestone .timeline-year {
+            color: var(--accent-orange);
+        }
+
+        .timeline-item h3 {
+            font-size: 1.5rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .timeline-item p {
+            color: var(--text-secondary);
+            font-size: 1rem;
+        }
+
+        /* Die Allocation Visualization */
+        .die-viz-section {
+            background: var(--bg-deep);
+        }
+
+        .die-comparison {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+
+        .die-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 2rem;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.6s var(--transition-smooth);
+        }
+
+        .die-card.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .die-card h3 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .die-card h3 .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .die-card[data-type="cpu"] h3 .dot { background: var(--accent-blue); }
+        .die-card[data-type="gpu"] h3 .dot { background: var(--accent-green); }
+        .die-card[data-type="tpu"] h3 .dot { background: var(--accent-red); }
+        .die-card[data-type="lpu"] h3 .dot { background: var(--accent-orange); }
+
+        .die-visual {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 3px;
+            margin-bottom: 1.5rem;
+        }
+
+        .die-cell {
+            aspect-ratio: 1;
+            border-radius: 2px;
+            transition: all 0.3s;
+        }
+
+        .die-cell.compute { background: var(--accent-green); }
+        .die-cell.control { background: var(--accent-blue); }
+        .die-cell.cache { background: var(--accent-purple); }
+        .die-cell.memory { background: var(--accent-orange); }
+        .die-cell.io { background: var(--text-muted); }
+
+        .die-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+
+        .die-legend span {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .die-legend .swatch {
+            width: 10px;
+            height: 10px;
+            border-radius: 2px;
+        }
+
+        /* Memory Hierarchy */
+        .memory-section {
+            background: var(--bg-section);
+        }
+
+        .memory-pyramid {
+            max-width: 800px;
+            margin: 4rem auto;
+            position: relative;
+        }
+
+        .memory-level {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+            opacity: 0;
+            transform: scale(0.9);
+            transition: all 0.5s var(--transition-smooth);
+        }
+
+        .memory-level.visible {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .memory-bar {
+            height: 60px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 1.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .memory-bar::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+            animation: shimmer 3s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .memory-bar .label {
+            font-weight: 500;
+            z-index: 1;
+        }
+
+        .memory-bar .stats {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            z-index: 1;
+        }
+
+        /* Systolic Array Animation */
+        .systolic-section {
+            background: var(--bg-deep);
+        }
+
+        .systolic-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2rem;
+            margin-top: 3rem;
+        }
+
+        .systolic-grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 4px;
+            padding: 1.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+        }
+
+        .systolic-cell {
+            width: 40px;
+            height: 40px;
+            border-radius: 4px;
+            background: var(--bg-section);
+            border: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            transition: all 0.3s;
+        }
+
+        .systolic-cell.active {
+            background: var(--accent-red);
+            border-color: var(--accent-red);
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .systolic-cell.weight {
+            background: rgba(168, 85, 247, 0.3);
+            border-color: var(--accent-purple);
+        }
+
+        .systolic-controls {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .systolic-btn {
+            padding: 0.75rem 1.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .systolic-btn:hover {
+            background: var(--bg-section);
+            border-color: var(--border-glow);
+        }
+
+        .systolic-btn.active {
+            background: var(--accent-red);
+            border-color: var(--accent-red);
+        }
+
+        .systolic-explanation {
+            max-width: 600px;
+            text-align: center;
+            color: var(--text-secondary);
+        }
+
+        /* Decision Tree */
+        .decision-section {
+            background: var(--bg-section);
+        }
+
+        .decision-tree {
+            max-width: 900px;
+            margin: 3rem auto;
+        }
+
+        .decision-node {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: all 0.3s var(--transition-smooth);
+        }
+
+        .decision-node:hover {
+            border-color: var(--border-glow);
+            transform: translateX(4px);
+        }
+
+        .decision-node.root {
+            background: linear-gradient(135deg, rgba(74, 158, 255, 0.1), rgba(255, 107, 53, 0.1));
+            border-color: var(--border-glow);
+        }
+
+        .decision-node h4 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .decision-node p {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .decision-children {
+            margin-left: 2rem;
+            padding-left: 1.5rem;
+            border-left: 2px solid var(--border-subtle);
+            display: none;
+        }
+
+        .decision-children.open {
+            display: block;
+        }
+
+        .decision-answer {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            background: rgba(118, 185, 0, 0.1);
+            border: 1px solid var(--accent-green);
+            border-radius: 6px;
+            margin-top: 0.75rem;
+            font-size: 0.8rem;
+            color: var(--accent-green);
+        }
+
+        /* Energy Comparison */
+        .energy-section {
+            background: var(--bg-deep);
+        }
+
+        .energy-comparison {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-top: 3rem;
+        }
+
+        .energy-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.5s var(--transition-smooth);
+        }
+
+        .energy-card.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .energy-card .icon {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .energy-card h4 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .energy-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 2rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .energy-card[data-type="cpu"] .energy-value { color: var(--accent-blue); }
+        .energy-card[data-type="gpu"] .energy-value { color: var(--accent-green); }
+        .energy-card[data-type="tpu"] .energy-value { color: var(--accent-red); }
+        .energy-card[data-type="lpu"] .energy-value { color: var(--accent-orange); }
+
+        .energy-unit {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        /* TCO Section */
+        .tco-section {
+            background: var(--bg-section);
+        }
+
+        .tco-slider-container {
+            max-width: 700px;
+            margin: 3rem auto;
+            padding: 2rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+        }
+
+        .tco-slider-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+            font-size: 0.875rem;
+        }
+
+        .tco-slider {
+            width: 100%;
+            height: 8px;
+            -webkit-appearance: none;
+            background: var(--bg-section);
+            border-radius: 4px;
+            outline: none;
+        }
+
+        .tco-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-orange));
+            cursor: pointer;
+        }
+
+        .tco-results {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+            margin-top: 2rem;
+        }
+
+        .tco-result {
+            padding: 1rem;
+            background: var(--bg-section);
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .tco-result .label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 0.5rem;
+        }
+
+        .tco-result .value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        /* Conclusion */
+        .conclusion-section {
+            background: linear-gradient(to bottom, var(--bg-deep), var(--bg-section));
+            text-align: center;
+            padding: 10rem 2rem;
+        }
+
+        .conclusion-content {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .conclusion-content h2 {
+            font-size: clamp(2rem, 5vw, 3.5rem);
+            margin-bottom: 2rem;
+        }
+
+        .conclusion-content p {
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            margin-bottom: 3rem;
+        }
+
+        .cta-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .cta-btn {
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s;
+        }
+
+        .cta-btn.primary {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-orange));
+            color: white;
+        }
+
+        .cta-btn.secondary {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            color: var(--text-primary);
+        }
+
+        .cta-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Footer */
+        footer {
+            padding: 3rem 2rem;
+            text-align: center;
+            border-top: 1px solid var(--border-subtle);
+        }
+
+        footer p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        footer a {
+            color: var(--text-secondary);
+            text-decoration: none;
+        }
+
+        @media (max-width: 768px) {
+            section {
+                padding: 4rem 1.5rem;
+            }
+
+            .timeline {
+                padding-left: 2rem;
+            }
+
+            .timeline::before {
+                left: 0;
+            }
+
+            .timeline-item::before {
+                left: -2rem;
+            }
+
+            .systolic-cell {
+                width: 30px;
+                height: 30px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="progress-bar" id="progressBar"></div>
+
+    <nav>
+        <div class="nav-logo">PROCESSOR ARCHITECTURES</div>
+        <div class="nav-links">
+            <a href="processor_deep_dive.html">Compare</a>
+            <a href="#timeline">Timeline</a>
+            <a href="#die-allocation">Die Layout</a>
+            <a href="#decision">Choose</a>
+        </div>
+    </nav>
+
+    <!-- Hero -->
+    <section class="hero">
+        <div class="hero-bg"></div>
+        <div class="hero-content">
+            <div class="hero-badge">A Visual Essay</div>
+            <h1>The Cambrian Explosion<br>of <em>Silicon</em></h1>
+            <p class="hero-subtitle">How the death of Moore's Law gave birth to a new era of specialized processors—and why choosing the right architecture now matters more than ever.</p>
+        </div>
+        <div class="scroll-indicator">
+            <span>SCROLL TO EXPLORE</span>
+            <span>&#8595;</span>
+        </div>
+    </section>
+
+    <!-- Timeline Section -->
+    <section class="timeline-section" id="timeline">
+        <div class="section-content">
+            <div class="section-header">
+                <span class="section-number">01 — THE END OF AN ERA</span>
+                <h2>From Golden Age to Cambrian Explosion</h2>
+                <p>For fifty years, a single architectural paradigm dominated computing. Then physics intervened.</p>
+            </div>
+
+            <div class="timeline">
+                <div class="timeline-item">
+                    <div class="timeline-year">1965</div>
+                    <h3>Moore's Law Begins</h3>
+                    <p>Gordon Moore observes that transistor density doubles every two years. The CPU becomes the universal solvent of computation.</p>
+                </div>
+
+                <div class="timeline-item">
+                    <div class="timeline-year">1974</div>
+                    <h3>Dennard Scaling</h3>
+                    <p>Robert Dennard shows that as transistors shrink, power density stays constant. Faster chips don't melt—free performance gains for decades.</p>
+                </div>
+
+                <div class="timeline-item milestone">
+                    <div class="timeline-year">2005</div>
+                    <h3>The Power Wall</h3>
+                    <p>Dennard Scaling collapses. Leakage currents and thermal constraints force clock speeds to plateau at ~4GHz. The free lunch is over.</p>
+                </div>
+
+                <div class="timeline-item">
+                    <div class="timeline-year">2007</div>
+                    <h3>CUDA Launches</h3>
+                    <p>Nvidia releases CUDA, allowing researchers to use GPUs for general computation. The AI hardware revolution begins.</p>
+                </div>
+
+                <div class="timeline-item">
+                    <div class="timeline-year">2013</div>
+                    <h3>Google's TPU Project</h3>
+                    <p>Google realizes voice search will overwhelm their CPU data centers. They secretly begin designing the Tensor Processing Unit.</p>
+                </div>
+
+                <div class="timeline-item milestone">
+                    <div class="timeline-year">2017</div>
+                    <h3>Transformers Arrive</h3>
+                    <p>"Attention Is All You Need" changes everything. Matrix multiplication becomes the dominant compute pattern of the AI era.</p>
+                </div>
+
+                <div class="timeline-item">
+                    <div class="timeline-year">2020</div>
+                    <h3>Moore's Law Slows</h3>
+                    <p>The economic cadence of Moore's Law breaks down. Leading-edge nodes become prohibitively expensive. Architectural innovation becomes the only path forward.</p>
+                </div>
+
+                <div class="timeline-item milestone">
+                    <div class="timeline-year">2024</div>
+                    <h3>The Cambrian Explosion</h3>
+                    <p>GPU, TPU, LPU, NPU, DPU, Spyre—a proliferation of domain-specific architectures. Each chip represents a different bet on how to move electrons through silicon.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Die Allocation Section -->
+    <section class="die-viz-section" id="die-allocation">
+        <div class="section-content">
+            <div class="section-header">
+                <span class="section-number">02 — SILICON ALLOCATION</span>
+                <h2>Where Does the Silicon Go?</h2>
+                <p>The fundamental difference between processor types is how they allocate die area. CPUs invest in control logic; accelerators invest in compute.</p>
+            </div>
+
+            <div class="die-comparison">
+                <div class="die-card" data-type="cpu">
+                    <h3><span class="dot"></span>CPU — Intel Xeon</h3>
+                    <div class="die-visual" id="cpuDie"></div>
+                    <div class="die-legend">
+                        <span><span class="swatch" style="background: var(--accent-green)"></span>Compute 15%</span>
+                        <span><span class="swatch" style="background: var(--accent-blue)"></span>Control 35%</span>
+                        <span><span class="swatch" style="background: var(--accent-purple)"></span>Cache 40%</span>
+                        <span><span class="swatch" style="background: var(--text-muted)"></span>I/O 10%</span>
+                    </div>
+                </div>
+
+                <div class="die-card" data-type="gpu">
+                    <h3><span class="dot"></span>GPU — NVIDIA H100</h3>
+                    <div class="die-visual" id="gpuDie"></div>
+                    <div class="die-legend">
+                        <span><span class="swatch" style="background: var(--accent-green)"></span>Compute 55%</span>
+                        <span><span class="swatch" style="background: var(--accent-blue)"></span>Control 10%</span>
+                        <span><span class="swatch" style="background: var(--accent-purple)"></span>Cache 20%</span>
+                        <span><span class="swatch" style="background: var(--accent-orange)"></span>HBM I/F 15%</span>
+                    </div>
+                </div>
+
+                <div class="die-card" data-type="tpu">
+                    <h3><span class="dot"></span>TPU — Google v5</h3>
+                    <div class="die-visual" id="tpuDie"></div>
+                    <div class="die-legend">
+                        <span><span class="swatch" style="background: var(--accent-green)"></span>Systolic 70%</span>
+                        <span><span class="swatch" style="background: var(--accent-blue)"></span>Control 5%</span>
+                        <span><span class="swatch" style="background: var(--accent-purple)"></span>Cache 10%</span>
+                        <span><span class="swatch" style="background: var(--accent-orange)"></span>HBM I/F 15%</span>
+                    </div>
+                </div>
+
+                <div class="die-card" data-type="lpu">
+                    <h3><span class="dot"></span>LPU — Groq</h3>
+                    <div class="die-visual" id="lpuDie"></div>
+                    <div class="die-legend">
+                        <span><span class="swatch" style="background: var(--accent-green)"></span>Compute 60%</span>
+                        <span><span class="swatch" style="background: var(--accent-blue)"></span>Control 2%</span>
+                        <span><span class="swatch" style="background: var(--accent-orange)"></span>SRAM 35%</span>
+                        <span><span class="swatch" style="background: var(--text-muted)"></span>I/O 3%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Systolic Array Section -->
+    <section class="systolic-section" id="systolic">
+        <div class="section-content">
+            <div class="section-header">
+                <span class="section-number">03 — THE SYSTOLIC REVOLUTION</span>
+                <h2>Data Flows Like Blood</h2>
+                <p>The systolic array—named after the heart's rhythmic pumping—revolutionized matrix multiplication by eliminating the memory bottleneck.</p>
+            </div>
+
+            <div class="systolic-container">
+                <div class="systolic-grid" id="systolicGrid">
+                    <!-- Generated by JS -->
+                </div>
+
+                <div class="systolic-controls">
+                    <button class="systolic-btn" id="playBtn" onclick="toggleSystolicAnimation()">&#9654; Play Animation</button>
+                    <button class="systolic-btn" onclick="resetSystolic()">&#8634; Reset</button>
+                </div>
+
+                <div class="systolic-explanation">
+                    <p><strong>Weight Stationary Architecture:</strong> Weights are loaded into the grid and held in place. Input activations flow left-to-right. At each step, a cell multiplies input x weight, adds to the partial sum from above, and passes both values to its neighbors. A single input is reused 64 times as it traverses the array—never touching main memory.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Memory Hierarchy Section -->
+    <section class="memory-section" id="memory">
+        <div class="section-content">
+            <div class="section-header">
+                <span class="section-number">04 — THE MEMORY WALL</span>
+                <h2>Bandwidth is the New Bottleneck</h2>
+                <p>Modern LLMs are memory-bound. The speed at which you can read model weights—not calculate—determines performance.</p>
+            </div>
+
+            <div class="memory-pyramid">
+                <div class="memory-level" style="transition-delay: 0s">
+                    <div class="memory-bar" style="width: 30%; background: linear-gradient(135deg, var(--accent-green), #4a8500);">
+                        <span class="label">Registers</span>
+                        <span class="stats">~10 TB/s - KB</span>
+                    </div>
+                </div>
+                <div class="memory-level" style="transition-delay: 0.1s">
+                    <div class="memory-bar" style="width: 40%; background: linear-gradient(135deg, var(--accent-purple), #7c3aed);">
+                        <span class="label">L1 Cache</span>
+                        <span class="stats">~5 TB/s - 64KB</span>
+                    </div>
+                </div>
+                <div class="memory-level" style="transition-delay: 0.2s">
+                    <div class="memory-bar" style="width: 50%; background: linear-gradient(135deg, var(--accent-blue), #2563eb);">
+                        <span class="label">L2/L3 Cache</span>
+                        <span class="stats">~1 TB/s - 100MB</span>
+                    </div>
+                </div>
+                <div class="memory-level" style="transition-delay: 0.3s">
+                    <div class="memory-bar" style="width: 65%; background: linear-gradient(135deg, var(--accent-orange), #ea580c);">
+                        <span class="label">On-Chip SRAM (LPU)</span>
+                        <span class="stats">80 TB/s - 230MB</span>
+                    </div>
+                </div>
+                <div class="memory-level" style="transition-delay: 0.4s">
+                    <div class="memory-bar" style="width: 80%; background: linear-gradient(135deg, var(--accent-red), #b91c1c);">
+                        <span class="label">HBM3 (GPU/TPU)</span>
+                        <span class="stats">3.35 TB/s - 80GB</span>
+                    </div>
+                </div>
+                <div class="memory-level" style="transition-delay: 0.5s">
+                    <div class="memory-bar" style="width: 100%; background: linear-gradient(135deg, var(--text-muted), #374151);">
+                        <span class="label">DDR5 (CPU)</span>
+                        <span class="stats">307 GB/s - 2TB</span>
+                    </div>
+                </div>
+            </div>
+
+            <div style="max-width: 700px; margin: 3rem auto; text-align: center;">
+                <p style="color: var(--text-secondary);">The Groq LPU's controversial bet: reject HBM entirely. By keeping all model weights in distributed on-chip SRAM, they achieve 80 TB/s effective bandwidth—but need 572 chips to run Llama-70B.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Energy Section -->
+    <section class="energy-section" id="energy">
+        <div class="section-content">
+            <div class="section-header">
+                <span class="section-number">05 — THE JOULE ECONOMY</span>
+                <h2>Energy is the New Currency</h2>
+                <p>As AI scales, energy becomes the limiting factor. The architectural divergence is fundamentally about where energy is spent.</p>
+            </div>
+
+            <div class="energy-comparison">
+                <div class="energy-card" data-type="cpu">
+                    <div class="icon">&#129504;</div>
+                    <h4>CPU</h4>
+                    <div class="energy-value">~50</div>
+                    <div class="energy-unit">Joules / Token</div>
+                </div>
+                <div class="energy-card" data-type="gpu">
+                    <div class="icon">&#9889;</div>
+                    <h4>GPU (H100)</h4>
+                    <div class="energy-value">10-30</div>
+                    <div class="energy-unit">Joules / Token</div>
+                </div>
+                <div class="energy-card" data-type="tpu">
+                    <div class="icon">&#128311;</div>
+                    <h4>TPU v5</h4>
+                    <div class="energy-value">5-15</div>
+                    <div class="energy-unit">Joules / Token</div>
+                </div>
+                <div class="energy-card" data-type="lpu">
+                    <div class="icon">&#128640;</div>
+                    <h4>Groq LPU</h4>
+                    <div class="energy-value">1-3</div>
+                    <div class="energy-unit">Joules / Token</div>
+                </div>
+            </div>
+
+            <div style="max-width: 700px; margin: 4rem auto; padding: 2rem; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px;">
+                <h4 style="font-family: 'Outfit', sans-serif; font-size: 1rem; margin-bottom: 1rem;">Where Energy Goes</h4>
+                <ul style="color: var(--text-secondary); font-size: 0.9rem; list-style: none;">
+                    <li style="padding: 0.5rem 0; border-bottom: 1px solid var(--border-subtle);"><strong style="color: var(--accent-blue);">CPU:</strong> Energy spent on control logic—branch prediction, out-of-order scheduling</li>
+                    <li style="padding: 0.5rem 0; border-bottom: 1px solid var(--border-subtle);"><strong style="color: var(--accent-green);">GPU:</strong> Energy spent moving data from HBM to compute cores</li>
+                    <li style="padding: 0.5rem 0; border-bottom: 1px solid var(--border-subtle);"><strong style="color: var(--accent-red);">TPU:</strong> Systolic arrays minimize register reads/writes, maximizing compute per joule</li>
+                    <li style="padding: 0.5rem 0;"><strong style="color: var(--accent-orange);">LPU:</strong> SRAM eliminates HBM access; no dynamic scheduling overhead</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Decision Tree Section -->
+    <section class="decision-section" id="decision">
+        <div class="section-content">
+            <div class="section-header">
+                <span class="section-number">06 — CHOOSE YOUR WEAPON</span>
+                <h2>Which Architecture For Your Workload?</h2>
+                <p>The future isn't about finding the "best" chip—it's about orchestrating a symphony of specialized processors.</p>
+            </div>
+
+            <div class="decision-tree">
+                <div class="decision-node root" onclick="toggleDecision(this)">
+                    <h4>What's your primary workload?</h4>
+                    <p>Click to expand decision paths</p>
+                </div>
+
+                <div class="decision-children">
+                    <div class="decision-node" onclick="toggleDecision(this)">
+                        <h4>&#127891; Training Large Foundation Models</h4>
+                        <p>Building GPT-scale models from scratch</p>
+                        <div class="decision-answer">&#8594; GPU (H100/B200) or TPU v5p Pods</div>
+                    </div>
+
+                    <div class="decision-node" onclick="toggleDecision(this)">
+                        <h4>&#9889; Real-Time LLM Inference (Single User)</h4>
+                        <p>Sub-10ms latency, interactive chat</p>
+                        <div class="decision-answer">&#8594; Groq LPU — 500+ tokens/sec</div>
+                    </div>
+
+                    <div class="decision-node" onclick="toggleDecision(this)">
+                        <h4>&#128202; Batch Inference at Scale</h4>
+                        <p>Processing thousands of requests, cost-optimized</p>
+                        <div class="decision-answer">&#8594; GPU or TPU v5e — Best throughput/dollar</div>
+                    </div>
+
+                    <div class="decision-node" onclick="toggleDecision(this)">
+                        <h4>&#127974; Transactional AI (Fraud, Risk)</h4>
+                        <p>In-transaction inference, data can't leave premises</p>
+                        <div class="decision-answer">&#8594; IBM Spyre + Telum II — 75W, on-prem</div>
+                    </div>
+
+                    <div class="decision-node" onclick="toggleDecision(this)">
+                        <h4>&#128241; On-Device Mobile AI</h4>
+                        <p>Running models on phones/laptops, battery-constrained</p>
+                        <div class="decision-answer">&#8594; NPU — Qualcomm Hexagon, Apple ANE</div>
+                    </div>
+
+                    <div class="decision-node" onclick="toggleDecision(this)">
+                        <h4>&#128295; General Purpose / Orchestration</h4>
+                        <p>Data preprocessing, kernel launch, fallback execution</p>
+                        <div class="decision-answer">&#8594; CPU — The indispensable conductor</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TCO Section -->
+    <section class="tco-section" id="tco">
+        <div class="section-content">
+            <div class="section-header">
+                <span class="section-number">07 — THE ECONOMICS</span>
+                <h2>CapEx vs OpEx: The TCO Equation</h2>
+                <p>High initial silicon cost can be offset by lower operating costs—if your volume is high enough.</p>
+            </div>
+
+            <div class="tco-slider-container">
+                <div class="tco-slider-label">
+                    <span>Monthly Inference Requests</span>
+                    <span id="volumeDisplay" class="mono">10M requests</span>
+                </div>
+                <input type="range" class="tco-slider" id="volumeSlider" min="1" max="100" value="10" oninput="updateTCO()">
+
+                <div class="tco-results">
+                    <div class="tco-result">
+                        <div class="label">GPU (H100) Monthly Cost</div>
+                        <div class="value" id="gpuCost" style="color: var(--accent-green);">$2,000</div>
+                    </div>
+                    <div class="tco-result">
+                        <div class="label">LPU Monthly Cost</div>
+                        <div class="value" id="lpuCost" style="color: var(--accent-orange);">$4,500</div>
+                    </div>
+                    <div class="tco-result">
+                        <div class="label">GPU Energy Cost</div>
+                        <div class="value" id="gpuEnergy" style="color: var(--accent-green);">$1,500</div>
+                    </div>
+                    <div class="tco-result">
+                        <div class="label">LPU Energy Cost</div>
+                        <div class="value" id="lpuEnergy" style="color: var(--accent-orange);">$300</div>
+                    </div>
+                </div>
+
+                <p style="text-align: center; margin-top: 1.5rem; font-size: 0.85rem; color: var(--text-muted);">
+                    At high volumes, LPU's ~10x energy efficiency can offset its higher silicon cost.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Conclusion -->
+    <section class="conclusion-section">
+        <div class="conclusion-content">
+            <h2>The Future is Heterogeneous</h2>
+            <p>The era of the general-purpose processor serving all needs is over. The future of computing is about orchestrating a symphony of CPUs, GPUs, TPUs, LPUs, and DPUs—each playing the instrument it was designed to master.</p>
+
+            <div class="cta-buttons">
+                <a href="processor_deep_dive.html" class="cta-btn primary">Compare Architectures</a>
+                <a href="https://github.com/manavgup/processor-architecture-comparison" class="cta-btn secondary">View on GitHub</a>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>Created by <a href="https://github.com/manavgup">Manav Gupta</a> &middot; VP & CTO, IBM Canada</p>
+        <p style="margin-top: 0.5rem;">Based on "The Cambrian Explosion of Silicon" &middot; 2024</p>
+    </footer>
+
+    <script>
+        // Progress bar
+        window.addEventListener('scroll', () => {
+            const winScroll = document.documentElement.scrollTop;
+            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+            const scrolled = (winScroll / height) * 100;
+            document.getElementById('progressBar').style.width = scrolled + '%';
+        });
+
+        // Intersection Observer for animations
+        const observerOptions = {
+            threshold: 0.2,
+            rootMargin: '0px 0px -100px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                }
+            });
+        }, observerOptions);
+
+        // Observe elements
+        document.querySelectorAll('.timeline-item, .die-card, .memory-level, .energy-card').forEach(el => {
+            observer.observe(el);
+        });
+
+        // Generate die visualizations
+        function generateDie(containerId, distribution) {
+            const container = document.getElementById(containerId);
+            const cells = [];
+
+            distribution.forEach(({ type, count }) => {
+                for (let i = 0; i < count; i++) {
+                    cells.push(type);
+                }
+            });
+
+            // Shuffle for visual variety
+            for (let i = cells.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [cells[i], cells[j]] = [cells[j], cells[i]];
+            }
+
+            cells.forEach(type => {
+                const cell = document.createElement('div');
+                cell.className = `die-cell ${type}`;
+                container.appendChild(cell);
+            });
+        }
+
+        generateDie('cpuDie', [
+            { type: 'compute', count: 15 },
+            { type: 'control', count: 35 },
+            { type: 'cache', count: 40 },
+            { type: 'io', count: 10 }
+        ]);
+
+        generateDie('gpuDie', [
+            { type: 'compute', count: 55 },
+            { type: 'control', count: 10 },
+            { type: 'cache', count: 20 },
+            { type: 'memory', count: 15 }
+        ]);
+
+        generateDie('tpuDie', [
+            { type: 'compute', count: 70 },
+            { type: 'control', count: 5 },
+            { type: 'cache', count: 10 },
+            { type: 'memory', count: 15 }
+        ]);
+
+        generateDie('lpuDie', [
+            { type: 'compute', count: 60 },
+            { type: 'control', count: 2 },
+            { type: 'memory', count: 35 },
+            { type: 'io', count: 3 }
+        ]);
+
+        // Systolic array animation
+        const systolicGrid = document.getElementById('systolicGrid');
+        let animationInterval = null;
+        let currentStep = 0;
+
+        // Create 8x8 grid
+        for (let i = 0; i < 64; i++) {
+            const cell = document.createElement('div');
+            cell.className = 'systolic-cell';
+            cell.dataset.row = Math.floor(i / 8);
+            cell.dataset.col = i % 8;
+            cell.textContent = 'W';
+            systolicGrid.appendChild(cell);
+        }
+
+        function toggleSystolicAnimation() {
+            const btn = document.getElementById('playBtn');
+            if (animationInterval) {
+                clearInterval(animationInterval);
+                animationInterval = null;
+                btn.textContent = '\u25B6 Play Animation';
+                btn.classList.remove('active');
+            } else {
+                btn.textContent = '\u23F8 Pause';
+                btn.classList.add('active');
+                animationInterval = setInterval(stepSystolic, 300);
+            }
+        }
+
+        function stepSystolic() {
+            const cells = systolicGrid.querySelectorAll('.systolic-cell');
+            cells.forEach(cell => {
+                cell.classList.remove('active');
+                cell.classList.add('weight');
+            });
+
+            // Wavefront pattern
+            cells.forEach(cell => {
+                const row = parseInt(cell.dataset.row);
+                const col = parseInt(cell.dataset.col);
+                const diagonal = row + col;
+
+                if (diagonal === currentStep % 15) {
+                    cell.classList.add('active');
+                    cell.textContent = '\u00D7';
+                } else {
+                    cell.textContent = 'W';
+                }
+            });
+
+            currentStep++;
+        }
+
+        function resetSystolic() {
+            if (animationInterval) {
+                clearInterval(animationInterval);
+                animationInterval = null;
+                document.getElementById('playBtn').textContent = '\u25B6 Play Animation';
+                document.getElementById('playBtn').classList.remove('active');
+            }
+            currentStep = 0;
+            const cells = systolicGrid.querySelectorAll('.systolic-cell');
+            cells.forEach(cell => {
+                cell.classList.remove('active');
+                cell.classList.add('weight');
+                cell.textContent = 'W';
+            });
+        }
+
+        // Decision tree
+        function toggleDecision(node) {
+            const children = node.nextElementSibling;
+            if (children && children.classList.contains('decision-children')) {
+                children.classList.toggle('open');
+            }
+        }
+
+        // Initialize decision tree
+        document.querySelector('.decision-node.root').nextElementSibling.classList.add('open');
+
+        // TCO Calculator
+        function updateTCO() {
+            const volume = parseInt(document.getElementById('volumeSlider').value);
+            document.getElementById('volumeDisplay').textContent = volume + 'M requests';
+
+            // Simplified TCO model
+            const gpuBaseCost = 15000; // Monthly amortized hardware
+            const lpuBaseCost = 35000; // Higher silicon cost (more chips)
+
+            const gpuCostPerMillion = 200;
+            const lpuCostPerMillion = 250;
+
+            const gpuEnergyPerMillion = 150; // Based on ~20 J/token
+            const lpuEnergyPerMillion = 30;  // Based on ~2 J/token
+
+            const gpuTotal = Math.round((gpuBaseCost + volume * gpuCostPerMillion) / 100) * 100;
+            const lpuTotal = Math.round((lpuBaseCost + volume * lpuCostPerMillion) / 100) * 100;
+            const gpuEnergy = Math.round(volume * gpuEnergyPerMillion);
+            const lpuEnergy = Math.round(volume * lpuEnergyPerMillion);
+
+            document.getElementById('gpuCost').textContent = '$' + gpuTotal.toLocaleString();
+            document.getElementById('lpuCost').textContent = '$' + lpuTotal.toLocaleString();
+            document.getElementById('gpuEnergy').textContent = '$' + gpuEnergy.toLocaleString();
+            document.getElementById('lpuEnergy').textContent = '$' + lpuEnergy.toLocaleString();
+        }
+
+        updateTCO();
+    </script>
+</body>
+</html>

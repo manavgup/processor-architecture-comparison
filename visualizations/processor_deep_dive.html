@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Processor Architecture Comparison | Deep Dive</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #0a0a0f;
+            --bg-card: #12121a;
+            --bg-card-hover: #1a1a25;
+            --border-subtle: #2a2a3a;
+            --border-glow: #3a3a5a;
+            --text-primary: #e8e8f0;
+            --text-secondary: #9090a8;
+            --text-muted: #606078;
+
+            --cpu-primary: #4a9eff;
+            --cpu-glow: rgba(74, 158, 255, 0.3);
+            --gpu-primary: #76b900;
+            --gpu-glow: rgba(118, 185, 0, 0.3);
+            --tpu-primary: #ea4335;
+            --tpu-glow: rgba(234, 67, 53, 0.3);
+            --spyre-primary: #0f62fe;
+            --spyre-glow: rgba(15, 98, 254, 0.3);
+            --lpu-primary: #ff6b35;
+            --lpu-glow: rgba(255, 107, 53, 0.3);
+
+            --transition-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg-deep);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* Animated background grid */
+        .bg-grid {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image:
+                linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 3rem 2rem;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+
+        .header-badge {
+            display: inline-block;
+            padding: 0.5rem 1.25rem;
+            background: linear-gradient(135deg, rgba(74, 158, 255, 0.15), rgba(255, 107, 53, 0.15));
+            border: 1px solid var(--border-subtle);
+            border-radius: 100px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            margin-bottom: 1.5rem;
+        }
+
+        h1 {
+            font-size: clamp(2.5rem, 5vw, 4rem);
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            margin-bottom: 1rem;
+            background: linear-gradient(135deg, var(--text-primary) 0%, var(--text-secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            font-size: 1.125rem;
+            color: var(--text-secondary);
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        /* Processor Cards Grid */
+        .processors-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .processor-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            overflow: hidden;
+            transition: all 0.4s var(--transition-smooth);
+        }
+
+        .processor-card:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--border-glow);
+            transform: translateY(-4px);
+        }
+
+        .processor-card[data-type="cpu"] { --accent: var(--cpu-primary); --glow: var(--cpu-glow); }
+        .processor-card[data-type="gpu"] { --accent: var(--gpu-primary); --glow: var(--gpu-glow); }
+        .processor-card[data-type="tpu"] { --accent: var(--tpu-primary); --glow: var(--tpu-glow); }
+        .processor-card[data-type="spyre"] { --accent: var(--spyre-primary); --glow: var(--spyre-glow); }
+        .processor-card[data-type="lpu"] { --accent: var(--lpu-primary); --glow: var(--lpu-glow); }
+
+        .processor-card:hover {
+            box-shadow: 0 0 40px var(--glow);
+        }
+
+        .card-header {
+            padding: 1.5rem 1.5rem 1rem;
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .processor-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--accent), transparent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .processor-title {
+            flex: 1;
+        }
+
+        .processor-title h2 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--accent);
+            margin-bottom: 0.25rem;
+        }
+
+        .processor-title span {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .philosophy-tag {
+            padding: 0.35rem 0.75rem;
+            background: rgba(255,255,255,0.05);
+            border-radius: 6px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+
+        /* Specs Grid */
+        .specs-grid {
+            padding: 1.25rem 1.5rem;
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1rem;
+        }
+
+        .spec-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .spec-label {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.65rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-muted);
+        }
+
+        .spec-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--text-primary);
+        }
+
+        .spec-value.highlight {
+            color: var(--accent);
+        }
+
+        /* Expandable Deep Dive */
+        .deep-dive-toggle {
+            width: 100%;
+            padding: 1rem 1.5rem;
+            background: rgba(255,255,255,0.02);
+            border: none;
+            border-top: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            font-family: 'Outfit', sans-serif;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.3s var(--transition-smooth);
+        }
+
+        .deep-dive-toggle:hover {
+            background: rgba(255,255,255,0.05);
+            color: var(--text-primary);
+        }
+
+        .deep-dive-toggle .icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.3s var(--transition-smooth);
+        }
+
+        .deep-dive-toggle.active .icon {
+            transform: rotate(180deg);
+        }
+
+        .deep-dive-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.5s var(--transition-smooth);
+        }
+
+        .deep-dive-content.active {
+            max-height: 2000px;
+        }
+
+        .deep-dive-inner {
+            padding: 1.5rem;
+            border-top: 1px solid var(--border-subtle);
+            background: rgba(0,0,0,0.2);
+        }
+
+        .deep-dive-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .deep-dive-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .deep-dive-section h3 {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--accent);
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .deep-dive-section h3::before {
+            content: '';
+            width: 3px;
+            height: 12px;
+            background: var(--accent);
+            border-radius: 2px;
+        }
+
+        .deep-dive-section p {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            line-height: 1.7;
+        }
+
+        .deep-dive-section ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .deep-dive-section li {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            padding: 0.5rem 0;
+            padding-left: 1.25rem;
+            position: relative;
+            border-bottom: 1px solid rgba(255,255,255,0.03);
+        }
+
+        .deep-dive-section li:last-child {
+            border-bottom: none;
+        }
+
+        .deep-dive-section li::before {
+            content: '\2192';
+            position: absolute;
+            left: 0;
+            color: var(--accent);
+            opacity: 0.6;
+        }
+
+        /* Highlight boxes */
+        .insight-box {
+            background: linear-gradient(135deg, var(--glow), transparent);
+            border: 1px solid var(--accent);
+            border-radius: 8px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .insight-box .label {
+            font-size: 0.65rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--accent);
+            margin-bottom: 0.5rem;
+        }
+
+        .insight-box p {
+            font-size: 0.85rem;
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        /* Metrics comparison bar */
+        .metric-bar {
+            margin-top: 0.75rem;
+        }
+
+        .metric-bar-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 0.35rem;
+        }
+
+        .metric-bar-track {
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .metric-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), transparent);
+            border-radius: 3px;
+            transition: width 0.8s var(--transition-smooth);
+        }
+
+        /* Navigation link */
+        .nav-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 1rem 2rem;
+            background: linear-gradient(135deg, rgba(74, 158, 255, 0.1), rgba(255, 107, 53, 0.1));
+            border: 1px solid var(--border-subtle);
+            border-radius: 12px;
+            color: var(--text-primary);
+            text-decoration: none;
+            font-weight: 500;
+            transition: all 0.3s var(--transition-smooth);
+            margin-top: 2rem;
+        }
+
+        .nav-link:hover {
+            background: linear-gradient(135deg, rgba(74, 158, 255, 0.2), rgba(255, 107, 53, 0.2));
+            border-color: var(--border-glow);
+            transform: translateX(4px);
+        }
+
+        footer {
+            text-align: center;
+            padding: 3rem 2rem;
+            border-top: 1px solid var(--border-subtle);
+            margin-top: 3rem;
+        }
+
+        footer p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        footer a {
+            color: var(--text-secondary);
+            text-decoration: none;
+        }
+
+        footer a:hover {
+            color: var(--text-primary);
+        }
+
+        @media (max-width: 768px) {
+            .processors-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .specs-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+
+    <div class="container">
+        <header>
+            <div class="header-badge">Domain-Specific Architectures</div>
+            <h1>Processor Architecture Comparison</h1>
+            <p class="subtitle">An interactive deep-dive into the silicon powering the AI revolution—from general-purpose CPUs to deterministic inference engines.</p>
+        </header>
+
+        <div class="processors-grid">
+            <!-- CPU Card -->
+            <article class="processor-card" data-type="cpu">
+                <div class="card-header">
+                    <div class="processor-icon">&#129504;</div>
+                    <div class="processor-title">
+                        <h2>CPU</h2>
+                        <span>Intel Xeon Platinum 8480+</span>
+                    </div>
+                    <div class="philosophy-tag">Latency First</div>
+                </div>
+
+                <div class="specs-grid">
+                    <div class="spec-item">
+                        <span class="spec-label">Cores</span>
+                        <span class="spec-value">56 / 112 Threads</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">Peak FP32</span>
+                        <span class="spec-value highlight">4 TFLOPS</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">Memory BW</span>
+                        <span class="spec-value">307 GB/s DDR5</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">Power</span>
+                        <span class="spec-value">350W TDP</span>
+                    </div>
+                </div>
+
+                <button class="deep-dive-toggle" onclick="toggleDeepDive(this)">
+                    <span>Deep Dive: Why CPUs Struggle with AI</span>
+                    <span class="icon">&#9660;</span>
+                </button>
+
+                <div class="deep-dive-content">
+                    <div class="deep-dive-inner">
+                        <div class="deep-dive-section">
+                            <h3>Design Philosophy</h3>
+                            <p>The CPU is architected with a singular primary objective: <strong>minimizing latency for serial instruction streams</strong>. A significant majority of a modern CPU's silicon real estate is not dedicated to performing math—instead, it's dedicated to control logic and cache memory.</p>
+                        </div>
+
+                        <div class="deep-dive-section">
+                            <h3>Where the Silicon Goes</h3>
+                            <ul>
+                                <li><strong>Out-of-Order Execution:</strong> Sophisticated schedulers reorder instructions to keep execution units busy while waiting for memory</li>
+                                <li><strong>Branch Prediction:</strong> Advanced predictors guess which path a program will take before the calculation completes</li>
+                                <li><strong>Speculative Execution:</strong> The CPU executes instructions along predicted paths—if wrong, work is discarded</li>
+                                <li><strong>Large Cache Hierarchies:</strong> 105MB L3 cache to minimize expensive memory trips</li>
+                            </ul>
+                        </div>
+
+                        <div class="deep-dive-section">
+                            <h3>The AI Mismatch</h3>
+                            <p>Neural networks are dominated by matrix multiplications—highly regular and predictable operations. They don't require complex branch prediction or out-of-order execution. When running AI workloads, these massive control logic structures sit largely idle, consuming power without contributing to throughput.</p>
+
+                            <div class="metric-bar">
+                                <div class="metric-bar-header">
+                                    <span>Die Area: Compute vs Control</span>
+                                    <span>~15% ALUs</span>
+                                </div>
+                                <div class="metric-bar-track">
+                                    <div class="metric-bar-fill" style="width: 15%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="deep-dive-section">
+                            <h3>Where CPUs Excel</h3>
+                            <ul>
+                                <li><strong>Data Preprocessing:</strong> Reading data, decoding JPEGs, tokenizing text</li>
+                                <li><strong>Kernel Launch:</strong> Managing drivers that orchestrate accelerators</li>
+                                <li><strong>Fallback Execution:</strong> Handling unsupported neural network operations</li>
+                                <li><strong>Small Model Inference:</strong> When PCIe transfer overhead exceeds compute time</li>
+                            </ul>
+                        </div>
+
+                        <div class="insight-box">
+                            <div class="label">Key Insight</div>
+                            <p>The CPU is irreplaceable as the "host"—orchestrating the AI stack even when it's not doing the heavy math. Think of it as the conductor, not the orchestra.</p>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- GPU Card -->
+            <article class="processor-card" data-type="gpu">
+                <div class="card-header">
+                    <div class="processor-icon">&#9889;</div>
+                    <div class="processor-title">
+                        <h2>GPU</h2>
+                        <span>NVIDIA H100 SXM</span>
+                    </div>
+                    <div class="philosophy-tag">Throughput King</div>
+                </div>
+
+                <div class="specs-grid">
+                    <div class="spec-item">
+                        <span class="spec-label">CUDA Cores</span>
+                        <span class="spec-value">16,896</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">Peak FP8</span>
+                        <span class="spec-value highlight">3.9 PFLOPS</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">Memory BW</span>
+                        <span class="spec-value">3.35 TB/s HBM3</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">Power</span>
+                        <span class="spec-value">700W TDP</span>
+                    </div>
+                </div>
+
+                <button class="deep-dive-toggle" onclick="toggleDeepDive(this)">
+                    <span>Deep Dive: The SIMT Revolution</span>
+                    <span class="icon">&#9660;</span>
+                </button>
+
+                <div class="deep-dive-content">
+                    <div class="deep-dive-inner">
+                        <div class="deep-dive-section">
+                            <h3>Design Philosophy</h3>
+                            <p>The GPU represents the shift from <strong>latency-oriented to throughput-oriented computing</strong>. Originally designed to render millions of pixels simultaneously, GPUs minimize control logic to maximize the number of Arithmetic Logic Units (ALUs).</p>
+                        </div>
+
+                        <div class="deep-dive-section">
+                            <h3>The SIMT Paradigm</h3>
+                            <p><strong>Single Instruction, Multiple Threads:</strong> A single instruction fetch/decode unit drives thousands of execution units. The instruction "multiply by 5" is issued once, and 16,896 cores execute it simultaneously on different data points. This amortization of control logic is why GPUs pack thousands of cores versus 64-128 on CPUs.</p>
+                        </div>
+
+                        <div class="deep-dive-section">
+                            <h3>The CUDA Moat</h3>
+                            <p>CUDA allowed researchers to bypass graphics APIs and address ALUs directly for linear algebra. This <strong>programmability</strong> is the GPU's greatest strength—when AI research shifts from CNNs to Transformers, the GPU adapts because its cores are fundamentally programmable compute units.</p>
+                        </div>
+
+                        <div class="deep-dive-section">
+                            <h3>The Memory Wall & HBM</h3>
+                            <p>Modern LLMs are <strong>memory-bound</strong>—performance is limited by how fast you can read model weights. HBM stacks memory dies vertically on the same interposer as the GPU, providing 3.35 TB/s bandwidth (10-20x DDR5). The trade-off: HBM is high-bandwidth but relatively high-latency.</p>
+
+                            <div class="metric-bar">
+                                <div class="metric-bar-header">
+                                    <span>Memory Bandwidth vs CPU</span>
+                                    <span>~11x faster</span>
+                                </div>
+                                <div class="metric-bar-track">
+                                    <div class="metric-bar-fill" style="width: 92%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="deep-dive-section">
+                            <h3>Dynamic Scheduling Trade-off</h3>
+                            <p>GPUs use "warp schedulers" to hide memory latency—if threads stall waiting for data, the scheduler swaps in ready threads. This maximizes utilization but introduces <strong>non-determinism</strong>. Execution time varies based on cache contention and scheduler decisions, creating "tail latency" issues for real-time systems.</p>
+                        </div>
+
+                        <div class="insight-box">
+                            <div class="label">Key Insight</div>
+                            <p>The GPU's flexibility is its moat. Hardware purchased today remains useful as algorithms evolve over the 3-5 year depreciation cycle—a critical advantage over fixed-function ASICs.</p>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- TPU Card -->
+            <article class="processor-card" data-type="tpu">
+                <div class="card-header">
+                    <div class="processor-icon">&#128311;</div>
+                    <div class="processor-title">
+                        <h2>TPU</h2>
+                        <span>Google TPU v5e</span>
+                    </div>
+                    <div class="philosophy-tag">Matrix Efficiency</div>
+                </div>
+
+                <div class="specs-grid">
+                    <div class="spec-item">
+                        <span class="spec-label">Systolic Array</span>
+                        <span class="spec-value">128x128</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">Peak BF16</span>
+                        <span class="spec-value highlight">393 TFLOPS</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">Memory BW</span>
+                        <span class="spec-value">1.6 TB/s HBM2e</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">Power</span>
+                        <span class="spec-value">200W TDP</span>
+                    </div>
+                </div>
+
+                <button class="deep-dive-toggle" onclick="toggleDeepDive(this)">
+                    <span>Deep Dive: The Systolic Array Revolution</span>
+                    <span class="icon">&#9660;</span>
+                </button>
+
+                <div class="deep-dive-content">
+                    <div class="deep-dive-inner">
+                        <div class="deep-dive-section">
+                            <h3>Design Philosophy</h3>
+                            <p>Google realized in 2013 that voice search would overwhelm their CPU-based data centers. The TPU is a custom ASIC designed explicitly for the <strong>tensor operations that underpin TensorFlow</strong>—sacrificing generality for raw efficiency.</p>
+                        </div>
+
+                        <div class="deep-dive-section">
+                            <h3>The Systolic Array</h3>
+                            <p>The term "systolic" derives from the biological systole—the rhythmic pumping of blood. In a standard CPU/GPU, data moves from register → ALU → register. In a systolic array, <strong>data flows from one ALU to its neighbor</strong>.</p>
+                            <ul>
+                                <li><strong>Weight Stationary:</strong> Weights are loaded into the 128x128 grid and held in place</li>
+                                <li><strong>Wavefront Processing:</strong> Activations flow left-to-right; partial sums flow downward</li>
+                                <li><strong>Data Reuse:</strong> A single input is reused 128 times as it traverses the array—never written back to memory</li>
+                            </ul>
+                        </div>
+
+                        <div class="deep-dive-section">
+                            <h3>Efficiency Gains</h3>
+                            <p>This design drastically reduces the energy penalty of memory access. Google claims TPUs achieve <strong>83x better performance-per-watt than CPUs</strong> for matrix-heavy workloads.</p>
+
+                            <div class="metric-bar">
+                                <div class="metric-bar-header">
+                                    <span>Perf/Watt vs CPU</span>
+                                    <span>83x</span>
+                                </div>
+                                <div class="metric-bar-track">
+                                    <div class="metric-bar-fill" style="width: 83%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="deep-dive-section">
+                            <h3>TPU Evolution</h3>
+                            <ul>
+                                <li><strong>v1:</strong> Inference-only, INT8 precision, coprocessor</li>
+                                <li><strong>v2/v3:</strong> Added bfloat16, high-speed inter-chip interconnects (ICI)</li>
+                                <li><strong>v4:</strong> Optical Circuit Switches (OCS) for dynamic topology reconfiguration</li>
+                                <li><strong>v5p:</strong> 8,960-chip pods, 459 TFLOPS each—built Gemini</li>
+                                <li><strong>Trillium (v6):</strong> 4.7x v5e performance, 2x HBM capacity</li>
+                            </ul>
+                        </div>
+
+                        <div class="insight-box">
+                            <div class="label">Key Insight</div>
+                            <p>The TPU's limitation is availability—it's a walled garden. Unlike GPUs you can buy and rack on-prem, TPUs are generally only accessible via Google Cloud, locking users into the GCP ecosystem.</p>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- IBM Spyre Card -->
+            <article class="processor-card" data-type="spyre">
+                <div class="card-header">
+                    <div class="processor-icon">&#127963;</div>
+                    <div class="processor-title">
+                        <h2>IBM Spyre</h2>
+                        <span>Ensemble AI Accelerator</span>
+                    </div>
+                    <div class="philosophy-tag">Enterprise Security</div>
+                </div>
+
+                <div class="specs-grid">
+                    <div class="spec-item">
+                        <span class="spec-label">AI Cores</span>
+                        <span class="spec-value">32 Dedicated</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">Peak INT4</span>
+                        <span class="spec-value highlight">400 TOPS</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">Memory</span>
+                        <span class="spec-value">128GB LPDDR5</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">Power</span>
+                        <span class="spec-value">75W TDP</span>
+                    </div>
+                </div>
+
+                <button class="deep-dive-toggle" onclick="toggleDeepDive(this)">
+                    <span>Deep Dive: AI Meets the Mainframe</span>
+                    <span class="icon">&#9660;</span>
+                </button>
+
+                <div class="deep-dive-content">
+                    <div class="deep-dive-inner">
+                        <div class="deep-dive-section">
+                            <h3>Design Philosophy</h3>
+                            <p>While hyperscalers chase raw FLOPs, the enterprise world has different priorities: <strong>security, reliability, and data locality</strong>. IBM's strategy is to bring AI to the data, rather than moving sensitive data to the AI.</p>
+                        </div>
+
+                        <div class="deep-dive-section">
+                            <h3>The Mainframe Context</h3>
+                            <p>Roughly <strong>70% of the world's transactional value</strong> runs on IBM mainframes. The goal: perform "in-transaction inference"—detecting fraud in the 1-2 milliseconds between a credit card swipe and authorization, without sending data to a cloud GPU.</p>
+                        </div>
+
+                        <div class="deep-dive-section">
+                            <h3>The Ensemble AI Workflow</h3>
+                            <ul>
+                                <li><strong>Tier 1 - Telum II On-Chip:</strong> Ultra-fast, simple inference (fraud detection MLPs) at transaction speed</li>
+                                <li><strong>Tier 2 - Spyre Cluster:</strong> Flagged transactions route to larger ensemble models, including LLMs, for high-confidence resolution</li>
+                            </ul>
+                        </div>
+
+                        <div class="deep-dive-section">
+                            <h3>Telum II Integration</h3>
+                            <p>Spyre complements the Telum II processor in IBM Z mainframes:</p>
+                            <ul>
+                                <li><strong>Virtual Cache:</strong> 360MB L3 + 2.88GB L4 keeps data on-silicon</li>
+                                <li><strong>Integrated DPU:</strong> 70% reduction in I/O energy by offloading storage/networking</li>
+                                <li><strong>5nm Process:</strong> 32 AI cores + 128GB LPDDR5 at only 75W</li>
+                            </ul>
+                        </div>
+
+                        <div class="deep-dive-section">
+                            <h3>Precision Strategy</h3>
+                            <p>Spyre is optimized for <strong>INT4, INT8, and FP16</strong> arithmetic. Lower precision reduces memory footprint and power consumption—critical for on-prem Generative AI where you can't just spin up more cloud instances.</p>
+                        </div>
+
+                        <div class="insight-box">
+                            <div class="label">Key Insight</div>
+                            <p>The value metric isn't raw performance—it's risk mitigation. The cost of Spyre hardware is negligible compared to the cost of a successful fraud attack or regulatory breach involving customer data.</p>
+                        </div>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Groq LPU Card -->
+            <article class="processor-card" data-type="lpu">
+                <div class="card-header">
+                    <div class="processor-icon">&#128640;</div>
+                    <div class="processor-title">
+                        <h2>Groq LPU</h2>
+                        <span>Language Processing Unit</span>
+                    </div>
+                    <div class="philosophy-tag">Deterministic</div>
+                </div>
+
+                <div class="specs-grid">
+                    <div class="spec-item">
+                        <span class="spec-label">Systolic Array</span>
+                        <span class="spec-value">320x320</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">Peak FP16</span>
+                        <span class="spec-value highlight">188 TFLOPS</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">On-Chip SRAM</span>
+                        <span class="spec-value">230 MB</span>
+                    </div>
+                    <div class="spec-item">
+                        <span class="spec-label">Power</span>
+                        <span class="spec-value">300W TDP</span>
+                    </div>
+                </div>
+
+                <button class="deep-dive-toggle" onclick="toggleDeepDive(this)">
+                    <span>Deep Dive: The Determinism Thesis</span>
+                    <span class="icon">&#9660;</span>
+                </button>
+
+                <div class="deep-dive-content">
+                    <div class="deep-dive-inner">
+                        <div class="deep-dive-section">
+                            <h3>Design Philosophy</h3>
+                            <p>Groq, founded by Jonathan Ross (creator of Google's TPU), introduces a radical departure: while GPUs are <strong>throughput engines</strong> for thousands of requests in parallel, the LPU is a <strong>latency engine</strong> for processing a single request as fast as physics permits.</p>
+                        </div>
+
+                        <div class="deep-dive-section">
+                            <h3>The Determinism Thesis</h3>
+                            <p>In a GPU, hardware schedulers react dynamically to memory stalls. In the LPU, there are <strong>no hardware schedulers, no branch predictors, no caches</strong>. The hardware is "stupid" and obedient; the intelligence lies entirely in the compiler.</p>
+                        </div>
+
+                        <div class="deep-dive-section">
+                            <h3>SRAM-Only Architecture</h3>
+                            <p>The most controversial feature: <strong>rejection of external memory (DRAM/HBM)</strong>.</p>
+                            <ul>
+                                <li><strong>The Problem:</strong> GPUs spend massive energy moving data between HBM and compute cores</li>
+                                <li><strong>The Solution:</strong> All model weights live in SRAM distributed alongside compute units—orders of magnitude faster and more efficient</li>
+                                <li><strong>The Trade-off:</strong> A single chip holds only ~230MB. Running Llama-3-70B (~140GB) requires networking ~572 chips together</li>
+                            </ul>
+                        </div>
+
+                        <div class="deep-dive-section">
+                            <h3>Software-Defined Execution</h3>
+                            <p>Because everything is deterministic, the compiler knows exactly when every byte arrives at every execution unit. Data travels on "conveyor belts" with perfect timing. Thousands of chips operate in <strong>lockstep synchronization</strong>—effectively a single giant chip.</p>
+                        </div>
+
+                        <div class="deep-dive-section">
+                            <h3>Performance Results</h3>
+                            <ul>
+                                <li><strong>Speed:</strong> >500 tokens/sec on Llama-2-70B (vs. 20-50 for H100)</li>
+                                <li><strong>Energy:</strong> 1-3 Joules/token (vs. 10-30 for GPUs)</li>
+                                <li><strong>Limitation:</strong> Inference-only—memory requirements for training (gradients, optimizer states) are too large</li>
+                            </ul>
+
+                            <div class="metric-bar">
+                                <div class="metric-bar-header">
+                                    <span>Energy Efficiency vs GPU</span>
+                                    <span>~10x better</span>
+                                </div>
+                                <div class="metric-bar-track">
+                                    <div class="metric-bar-fill" style="width: 90%"></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="insight-box">
+                            <div class="label">Key Insight</div>
+                            <p>The CapEx is high (572 chips for one Llama-70B instance), but for high-volume inference the OpEx savings (energy per token) eventually amortize the cost. It's a bet on inference becoming the dominant AI workload.</p>
+                        </div>
+                    </div>
+                </div>
+            </article>
+        </div>
+
+        <div style="text-align: center;">
+            <a href="architecture_explainer.html" class="nav-link">
+                <span>Explore: The Cambrian Explosion of Silicon</span>
+                <span>&#8594;</span>
+            </a>
+        </div>
+    </div>
+
+    <footer>
+        <p>Created by <a href="https://github.com/manavgup">Manav Gupta</a> &middot; VP & CTO, IBM Canada</p>
+        <p style="margin-top: 0.5rem;">Data from official specifications &middot; October 2024</p>
+    </footer>
+
+    <script>
+        function toggleDeepDive(button) {
+            const content = button.nextElementSibling;
+            const isActive = content.classList.contains('active');
+
+            // Close all others
+            document.querySelectorAll('.deep-dive-content.active').forEach(el => {
+                el.classList.remove('active');
+                el.previousElementSibling.classList.remove('active');
+            });
+
+            // Toggle current
+            if (!isActive) {
+                content.classList.add('active');
+                button.classList.add('active');
+
+                // Animate metric bars
+                setTimeout(() => {
+                    content.querySelectorAll('.metric-bar-fill').forEach(bar => {
+                        const width = bar.style.width;
+                        bar.style.width = '0%';
+                        setTimeout(() => bar.style.width = width, 50);
+                    });
+                }, 100);
+            }
+        }
+
+        // Animate cards on load
+        document.addEventListener('DOMContentLoaded', () => {
+            const cards = document.querySelectorAll('.processor-card');
+            cards.forEach((card, i) => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(30px)';
+                setTimeout(() => {
+                    card.style.transition = 'all 0.6s cubic-bezier(0.4, 0, 0.2, 1)';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, 100 + i * 100);
+            });
+        });
+    </script>
+</body>
+</html>
